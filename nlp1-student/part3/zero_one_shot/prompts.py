@@ -16,8 +16,7 @@ Hypothesis: {}
 
 TASK_PROMPT = TASK_INSTRUCTIONS + STATEMENT_PROMPT
 
-# Format with (premise, hypothesis, answer letter) for each example,
-# followed by the target premise and hypothesis. Counts are total examples.
+
 FEW_SHOT_PROMPTS = {
     num_examples: TASK_INSTRUCTIONS
     + "\nHere are some examples:\n\n"
