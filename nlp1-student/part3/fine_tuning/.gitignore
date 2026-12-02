@@ -1,0 +1,4 @@
+lora-models/
+predictions/
+logs/*
+!logs/.gitkeep
