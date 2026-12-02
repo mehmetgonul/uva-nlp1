@@ -9,10 +9,19 @@ from transformers import AutoTokenizer, AutoModelForCausalLM, set_seed
 from peft import PeftModel
 from tqdm import tqdm
 
+if __package__:
+    from ..formatting import format_nli
+else:  # Direct invocation from the command line.
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+    from part3.zero_one_shot.formatting import format_nli
+
 class Generation:
     def __init__(self, model_name: str, device: str, 
                 max_new_tokens: int = 300, use_bf16: bool = True, adapter_path: str = None):
         
+        self.model_name = model_name
         self.device = device
         self.max_new_tokens = max_new_tokens
         self.adapter_path = adapter_path
@@ -28,6 +37,8 @@ class Generation:
         
         if model_name == "llama-3b-instruct":
             mid = "meta-llama/Llama-3.2-3B-Instruct"
+        elif model_name in ("qwen-0.5b-base", "qwen-0.5b-base-ft-lora"):
+            mid = "Qwen/Qwen2.5-0.5B"
         elif model_name == "qwen-0.5b-instruct":
             mid = "Qwen/Qwen2.5-0.5B-Instruct"
         elif model_name == "qwen-0.5b-instruct-ft-lora":
@@ -53,21 +64,8 @@ class Generation:
         return tokenizer, model
 
     def _prompt_ids(self, question: str, instruction: str) -> list:
-        messages = [
-            {"role": "system", "content": instruction},
-            {"role": "user", "content": f"Input: {question}\nAnswer:"},
-        ]
-        t = self.tokenizer.apply_chat_template(
-            messages, add_generation_prompt=True, tokenize=True
-        )
-        if isinstance(t, torch.Tensor):
-            t = t.tolist()
-        if isinstance(t, dict):
-            t = t["input_ids"]
-        # apply_chat_template may return a nested batch of size 1
-        if len(t) > 0 and isinstance(t[0], list):
-            t = t[0]
-        return t
+        prompt = format_nli(self.tokenizer, self.model_name, instruction, question)
+        return self.tokenizer.encode(prompt)
 
     def _inputs(self, question: str, instruction: str) -> torch.Tensor:
         return torch.tensor([self._prompt_ids(question, instruction)], device=self.device)
@@ -184,7 +182,7 @@ if __name__ == "__main__":
     args.add_argument("--fold", type=int, default=None)
     args.add_argument("--instruction_type", type=str, default="0-shot", choices=["0-shot", "few-shot"])
     args.add_argument("--device", type=str, default="cuda")
-    args.add_argument("--model_name", type=str, default="qwen-0.5b-instruct", choices=["qwen-0.5b-instruct", "llama-3b-instruct", "qwen-0.5b-instruct-ft-lora"])
+    args.add_argument("--model_name", type=str, default="qwen-0.5b-instruct", choices=["qwen-0.5b-base", "qwen-0.5b-base-ft-lora", "qwen-0.5b-instruct", "llama-3b-instruct", "qwen-0.5b-instruct-ft-lora"])
     args.add_argument("--input_path", type=str, default="part3/zero_one_shot/results/snli_folds.pkl")
     args.add_argument("--output_path", type=str, default="part3/zero_one_shot/results/predictions")
     args.add_argument("--seed", type=int, default=0)

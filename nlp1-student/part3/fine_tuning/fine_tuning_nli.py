@@ -6,9 +6,10 @@ import json
 
 from datasets import Dataset
 import torch
-from transformers import AutoTokenizer,AutoModelForCausalLM, DataCollatorForLanguageModeling, DataCollatorForSeq2Seq
+from transformers import AutoTokenizer,AutoModelForCausalLM, DataCollatorForSeq2Seq
 from peft import LoraConfig, get_peft_model
 from trl import SFTConfig, SFTTrainer
+from zero_one_shot.formatting import format_nli
 from zero_one_shot.prompts import TASK_INSTRUCTIONS, STATEMENT_PROMPT
 from fine_tuning.data_nli import snli_cross_validation_sets
 
@@ -29,6 +30,8 @@ class FineTuning:
         
         if self.model_name == "llama-3b-instruct":
             mid = "meta-llama/Llama-3.2-3B-Instruct"
+        elif self.model_name == "qwen-0.5b-base":
+            mid = "Qwen/Qwen2.5-0.5B"
         elif self.model_name == "qwen-0.5b-instruct":
             mid = "Qwen/Qwen2.5-0.5B-Instruct"
         else:
@@ -81,76 +84,35 @@ class FineTuning:
         self.model.to(self.device)
         self.model.print_trainable_parameters()
 
-    def _create_text_from_example(self, example):
-        instruction = TASK_INSTRUCTIONS.strip()
+    def _tokenize(self, batch):
+        texts, prompts = [], []
+        for premise, hypothesis, label in zip(batch["premise"], batch["hypothesis"], batch["label"], strict=True):
+            statement = STATEMENT_PROMPT.format(premise, hypothesis).strip()
+            args = (self.tokenizer, self.model_name, TASK_INSTRUCTIONS, statement)
+            texts.append(format_nli(*args, answer="ABC"[label]))
+            if self.answer_only_loss:
+                prompts.append(format_nli(*args))
 
-        #{0: "entailment", 1: "neutral", 2: "contradiction"}
-        map_label_to_topic = {0: "A", 1: "B", 2: "C"}
-        topic = map_label_to_topic[example[2]]
-
-        instance = STATEMENT_PROMPT.format(example[0], example[1]).strip() + "\nAnswer:"
-        datapoint = [{"role": "system", "content": f"{instruction}"},
-                    {"role": "user", "content": instance},
-                    {"role": "assistant", "content": topic}]
-        
-        return datapoint
-    
-    def _format_chat(self, example):
-        # Format the training and validation prompts
-        return {
-            "text": self.tokenizer.apply_chat_template(
-                example["messages"],
-                tokenize=False,
-                add_generation_prompt=False,
-            )
-        }
-    
-    def _tokenize(self, example):
-        # Tokenize without padding; DataCollatorForLanguageModeling pads dynamically per batch
-        # No truncation: the longest SNLI example (train/validation/test) is 246 tokens with our prompt (see check_lengths.py)
-        tokenized = self.tokenizer(example["text"], padding=False)
-
+        batch_tokens = self.tokenizer(texts, padding=False)
+        labels = [ids.copy() for ids in batch_tokens["input_ids"]]
         if self.answer_only_loss:
-            # Loss only on the answer: label every prompt token -100 (ignored by the loss).
-            # The prompt with add_generation_prompt=True is an exact prefix of the full sequence,
-            # so its length is the position of the answer ("A<|im_end|>\n").
-            tokenized["labels"] = []
-            for messages, ids in zip(example["messages"], tokenized["input_ids"]):
-                prompt = self.tokenizer.apply_chat_template(messages[:-1], tokenize=False, add_generation_prompt=True)
-                prompt_ids = self.tokenizer(prompt)["input_ids"]
-                assert ids[:len(prompt_ids)] == prompt_ids, "prompt is not a prefix of the full sequence"
-                tokenized["labels"].append([-100] * len(prompt_ids) + ids[len(prompt_ids):])
+            for target, prefix in zip(labels, self.tokenizer(prompts)["input_ids"], strict=True):
+                assert target[:len(prefix)] == prefix, "prompt is not a prefix of the full sequence"
+                target[:len(prefix)] = [-100] * len(prefix)
+        batch_tokens["labels"] = labels
+        return batch_tokens
 
-        return tokenized
-
-    def train(self, training_set: list[dict], validation_set: list[dict], fold: int, output_dir: str):
+    def train(self, training_set, validation_set, fold: int, output_dir: str):
         self._prepare_peft_model()
 
-        # Create the training and validation prompts
-        training_set = [self._create_text_from_example(x) for x in training_set]
-        validation_set = [self._create_text_from_example(x) for x in validation_set]
+        def tokenize_rows(rows):
+            premise, hypothesis, label = zip(*rows)
+            dataset = Dataset.from_dict(dict(premise=premise, hypothesis=hypothesis, label=label))
+            return dataset.map(self._tokenize, batched=True, batch_size=16, remove_columns=dataset.column_names)
 
-        training_set = {"messages": training_set}
-        validation_set = {"messages": validation_set}
-
-        training_dataset = Dataset.from_dict(training_set)
-        validation_dataset = Dataset.from_dict(validation_set)
-
-        training_dataset = training_dataset.map(self._format_chat)
-        validation_dataset = validation_dataset.map(self._format_chat)
-
-        tokenized_training_dataset = training_dataset.map(self._tokenize, batched=True, batch_size=16, remove_columns=training_dataset.column_names)
-        tokenized_validation_dataset = validation_dataset.map(self._tokenize, batched=True, batch_size=16, remove_columns=validation_dataset.column_names)
-
-        tokenized_training_dataset = tokenized_training_dataset.with_format("torch")
-        tokenized_validation_dataset = tokenized_validation_dataset.with_format("torch")
-
-        # Create the data collator
-        if self.answer_only_loss:
-            # Pads our labels with -100 (DataCollatorForLanguageModeling would overwrite them with input_ids)
-            data_collator = DataCollatorForSeq2Seq(tokenizer=self.tokenizer, padding=True, label_pad_token_id=-100)
-        else:
-            data_collator = DataCollatorForLanguageModeling(tokenizer=self.tokenizer, mlm=False)
+        tokenized_training_dataset = tokenize_rows(training_set)
+        tokenized_validation_dataset = tokenize_rows(validation_set)
+        data_collator = DataCollatorForSeq2Seq(tokenizer=self.tokenizer, padding=True, label_pad_token_id=-100)
 
         # Train the LoRA adapter
         trainer = SFTTrainer(model=self.model, args=self.training_args, train_dataset=tokenized_training_dataset, 

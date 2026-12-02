@@ -16,21 +16,15 @@ from tqdm import tqdm
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from fine_tuning.data_nli import snli_cross_validation_sets
+from zero_one_shot.formatting import format_nli
 from zero_one_shot.prompts import STATEMENT_PROMPT, TASK_INSTRUCTIONS
 
 MODELS = {
+    "qwen-0.5b-base": "Qwen/Qwen2.5-0.5B",
     "qwen-0.5b-instruct": "Qwen/Qwen2.5-0.5B-Instruct",
     "llama-3b-instruct": "meta-llama/Llama-3.2-3B-Instruct",
 }
 LETTER_TO_LABEL = {"A": 0, "B": 1, "C": 2}
-
-
-def build_messages(premise: str, hypothesis: str) -> list[dict]:
-    # Must match FineTuning._create_text_from_example in fine_tuning_nli.py (minus the assistant answer)
-    return [
-        {"role": "system", "content": TASK_INSTRUCTIONS.strip()},
-        {"role": "user", "content": STATEMENT_PROMPT.format(premise, hypothesis).strip() + "\nAnswer:"},
-    ]
 
 
 def parse(s: str) -> int:
@@ -71,8 +65,10 @@ if __name__ == "__main__":
     results = []
     for i in tqdm(range(0, len(data), args.batch_size)):
         batch = data[i:i + args.batch_size]
-        prompts = [tokenizer.apply_chat_template(build_messages(premise, hypothesis),
-                                                 tokenize=False, add_generation_prompt=True) for premise, hypothesis, _ in batch]
+        prompts = [
+            format_nli(tokenizer, args.model_name, TASK_INSTRUCTIONS, STATEMENT_PROMPT.format(p, h).strip())
+            for p, h, _ in batch
+        ]
         enc = tokenizer(prompts, return_tensors="pt", padding=True).to(device)
         with torch.inference_mode():
             out = model.generate(**enc, max_new_tokens=300, do_sample=False, pad_token_id=tokenizer.pad_token_id)
