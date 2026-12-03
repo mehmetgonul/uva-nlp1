@@ -1,0 +1,19 @@
+[workspace]
+name = "snli-lora-vu"
+channels = ["conda-forge"]
+platforms = [{ platform = "linux-64", cuda = "13" }]
+
+[dependencies]
+python = "3.12.*"
+
+[pypi-dependencies]
+torch = { version = "==2.11.0", index = "https://download.pytorch.org/whl/cu130" }
+transformers = "==5.25.1"
+peft = "==0.22.0"
+trl = "==1.19.0"
+accelerate = "==1.16.0"
+datasets = "==5.2.0"
+pandas = "==3.1.2"
+
+[tasks]
+fold = "bash run-fold.sh"

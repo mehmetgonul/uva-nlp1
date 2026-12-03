@@ -2,3 +2,5 @@ lora-models/
 predictions/
 logs/*
 !logs/.gitkeep
+
+vu/.pixi/
