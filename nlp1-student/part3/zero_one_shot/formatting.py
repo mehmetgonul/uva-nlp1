@@ -1,9 +1,18 @@
 """Model-specific SNLI input and target formatting for training and generation."""
 
-def format_nli(tokenizer, model_name, instruction, statement, answer=None):
+MAX_NEW_TOKENS = 1
+
+
+def parse_generated_string(generated_string: str) -> int:
+    return {"A": 0, "B": 1, "C": 2}.get(generated_string.strip(), -1)
+
+
+def format_nli(tokenizer, model_name, instruction, statement, answer=None, *, prompt=None):
     statement = statement.removeprefix("Statement:\n")
     question = f"Statement:\n{statement}\nAnswer:"
-    if model_name.removesuffix("-ft-lora").endswith("-base"):
+    if prompt is None:
+        prompt = "completion" if model_name.removesuffix("-ft-lora").endswith("-base") else "instruct"
+    if prompt == "completion":
         prompt = f"{instruction.strip()}\n\n{question}"
         return prompt if answer is None else f"{prompt} {answer}{tokenizer.eos_token}"
 

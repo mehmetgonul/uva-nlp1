@@ -6,7 +6,7 @@ import json
 
 from datasets import Dataset
 import torch
-from transformers import AutoTokenizer,AutoModelForCausalLM, DataCollatorForSeq2Seq
+from transformers import AutoTokenizer,AutoModelForCausalLM, DataCollatorForSeq2Seq, set_seed
 from peft import LoraConfig, get_peft_model
 from trl import SFTConfig, SFTTrainer
 from zero_one_shot.formatting import format_nli
@@ -80,6 +80,7 @@ class FineTuning:
         if hasattr(self.model, "unload"):
             self.model = self.model.unload()
 
+        set_seed(self.training_args.seed)
         self.model = get_peft_model(self.model, self.lora_config)
         self.model.to(self.device)
         self.model.print_trainable_parameters()

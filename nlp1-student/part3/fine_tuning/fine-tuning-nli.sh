@@ -6,7 +6,7 @@
 
 # Run from part3/:  sbatch fine_tuning/fine-tuning-nli.sh [SEED] [N_TRAIN] [N_EVAL] [MODEL]
 set -e
-MODEL=${4:-qwen-0.5b-instruct}
+MODEL=${4:-qwen-0.5b-base}
 SEED=${1:-42}
 N_TRAIN=${2:-20000}  # training examples per fold
 N_EVAL=${3:-1000}    # validation examples per fold

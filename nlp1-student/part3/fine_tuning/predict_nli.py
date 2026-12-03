@@ -16,7 +16,7 @@ from tqdm import tqdm
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from fine_tuning.data_nli import snli_cross_validation_sets
-from zero_one_shot.formatting import format_nli
+from zero_one_shot.formatting import MAX_NEW_TOKENS, format_nli, parse_generated_string
 from zero_one_shot.prompts import STATEMENT_PROMPT, TASK_INSTRUCTIONS
 
 MODELS = {
@@ -24,12 +24,6 @@ MODELS = {
     "qwen-0.5b-instruct": "Qwen/Qwen2.5-0.5B-Instruct",
     "llama-3b-instruct": "meta-llama/Llama-3.2-3B-Instruct",
 }
-LETTER_TO_LABEL = {"A": 0, "B": 1, "C": 2}
-
-
-def parse(s: str) -> int:
-    s = s.strip()
-    return LETTER_TO_LABEL.get(s[:1].upper(), -1) if s else -1
 
 
 if __name__ == "__main__":
@@ -71,11 +65,11 @@ if __name__ == "__main__":
         ]
         enc = tokenizer(prompts, return_tensors="pt", padding=True).to(device)
         with torch.inference_mode():
-            out = model.generate(**enc, max_new_tokens=300, do_sample=False, pad_token_id=tokenizer.pad_token_id)
+            out = model.generate(**enc, max_new_tokens=MAX_NEW_TOKENS, do_sample=False, pad_token_id=tokenizer.pad_token_id)
         gens = tokenizer.batch_decode(out[:, enc["input_ids"].shape[1]:], skip_special_tokens=True)
         for (premise, hypothesis, label), g in zip(batch, gens):
             results.append({"premise": premise, "hypothesis": hypothesis, "label": label,
-                            "generated_string": g, "predicted_label": parse(g)})
+                            "generated_string": g, "predicted_label": parse_generated_string(g)})
 
     acc = sum(r["predicted_label"] == r["label"] for r in results) / len(results)
     invalid = sum(r["predicted_label"] == -1 for r in results)

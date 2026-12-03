@@ -1,4 +1,4 @@
-import os
+from pathlib import Path
 import json
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
 
@@ -7,21 +7,22 @@ def evaluate_predictions(output_path, model_name, instruction_type, print_result
     """A function that processes the predictions given the path you have used to save 
     the predictions and the model name and instruction type you have used,
     and returns the classification scores for each assessed fold"""
-    predictions = os.listdir(output_path)
-    predictions = [p for p in predictions if (model_name + "_") in p and instruction_type in p]
+    if instruction_type not in {"0-shot", "1-shot", "2-shot", "3-shot"}:
+        raise ValueError("Expected 0-shot, 1-shot, 2-shot or 3-shot")
+    files = sorted(Path(output_path).glob(f"{model_name}_{instruction_type}_[0-9].json"))
+    if not files:
+        raise FileNotFoundError(f"No {model_name} {instruction_type} predictions in {output_path}")
 
-    #Load predictions
-    predictions_list = [(p.split("_")[-1].replace(".json", ""),json.load(open(f"{output_path}/{p}", "r"))) for p in predictions]
-    
     dict_performance = {}
-    p = []
-    for i in range(len(predictions_list)):
-        fold, predictions = predictions_list[i]
-        p.append(predictions)
+    for path in files:
+        fold = path.stem.rsplit("_", 1)[1]
+        with path.open(encoding="utf-8") as stream:
+            predictions = json.load(stream)
 
         preds = []
         gold = []
-        for v in predictions.values():
+        records = predictions.values() if isinstance(predictions, dict) else predictions
+        for v in records:
             preds.append(v["predicted_label"])
             gold.append(v["label"])
 
