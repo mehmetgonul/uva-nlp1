@@ -12,7 +12,7 @@ def format_nli(tokenizer, model_name, instruction, statement, answer=None, *, pr
     question = f"Statement:\n{statement}\nAnswer:"
     if prompt is None:
         prompt = "completion" if model_name.removesuffix("-ft-lora").endswith("-base") else "instruct"
-    if prompt == "completion":
+    if prompt in ("completion", "completion-alternative"):
         prompt = f"{instruction.strip()}\n\n{question}"
         return prompt if answer is None else f"{prompt} {answer}{tokenizer.eos_token}"
 

@@ -2,6 +2,7 @@
 import torch
 import pickle
 import argparse
+from math import isfinite
 from pathlib import Path
 import json
 from tempfile import TemporaryDirectory
@@ -187,7 +188,8 @@ if __name__ == "__main__":
     parser.add_argument("--fold", type=int, default=None)
     parser.add_argument("--shots", type=int, default=0, choices=range(MAX_SHOTS + 1),
                       help="Total demonstrations per fold")
-    parser.add_argument("--prompt", choices=["completion", "instruct"], default="completion")
+    parser.add_argument("--prompt", choices=["completion", "completion-alternative", "instruct"], default="completion")
+    parser.add_argument("--temperature", type=float, help="Positive sampling temperature (default: greedy)")
     parser.add_argument("--device", type=str, default="cuda")
     parser.add_argument("--model_name", type=str, default="qwen-0.5b-instruct", choices=list(MODEL_IDS))
     parser.add_argument("--input_path", type=Path, default=FOLDS_PATH)
@@ -196,6 +198,10 @@ if __name__ == "__main__":
     if args.prompt == "instruct" and "instruct" not in args.model_name:
         parser.error("--prompt instruct requires a Qwen Instruct model")
     args.output_path = args.output_path / args.prompt
+    if args.temperature is not None:
+        if not isfinite(args.temperature) or args.temperature <= 0:
+            parser.error("--temperature must be finite and positive")
+        args.output_path = args.output_path / f"temperature-{args.temperature}"
 
     set_seed(SEED)
     shots = args.shots
@@ -231,12 +237,18 @@ if __name__ == "__main__":
         validation = data["validation"]
         row_ids = data.get("snli_row_ids")
 
-        for start in tqdm(range(0, len(validation), batch_size), desc=f"fold {fold} greedy"):
+        mode = "greedy" if args.temperature is None else f"T={args.temperature}"
+        for start in tqdm(range(0, len(validation), batch_size), desc=f"fold {fold} {mode}"):
             batch = validation[start : start + batch_size]
             sentences = [s for s, _ in batch]
             labels = [l for _, l in batch]
 
-            tokens, generated_strings = gen.generate_greedy_batch(sentences, instruction)
+            if args.temperature is None:
+                tokens, generated_strings = gen.generate_greedy_batch(sentences, instruction)
+            else:
+                tokens, generated_strings = gen.generate_samples_batch(
+                    sentences, instruction, seed=SEED + fold + start, temperature=args.temperature
+                )
 
             for offset, (sentence, label, generated_string) in enumerate(
                 zip(sentences, labels, generated_strings, strict=True)

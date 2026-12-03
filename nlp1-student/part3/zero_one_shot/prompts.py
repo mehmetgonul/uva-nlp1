@@ -21,6 +21,16 @@ C = Contradiction: The hypothesis must be false if the premise is true.
 The answer field contains exactly one letter: A, B, or C.
 """
 
+TASK_INSTRUCTIONS_ALTERNATIVE = """
+Premise/hypothesis pairs labeled with their logical relationship. Assume the premise is true.
+
+A (Entailment): the hypothesis has to be true.
+B (Neutral): the hypothesis might be true or false.
+C (Contradiction): the hypothesis has to be false.
+
+Each answer is exactly one letter: A, B, or C.
+"""
+
 STATEMENT_PROMPT = """
 Statement:
 Premise: {}
@@ -35,6 +45,8 @@ def build_instruction(prompt, demonstrations):
         parts = [INSTRUCT_TASK_INSTRUCTIONS]
         if demonstrations:
             parts.append("Here are some examples:")
+    elif prompt == "completion-alternative":
+        parts = [TASK_INSTRUCTIONS_ALTERNATIVE.strip()]
     else:
         parts = [TASK_INSTRUCTIONS.strip()]
 
