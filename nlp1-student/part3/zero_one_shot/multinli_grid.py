@@ -13,8 +13,10 @@ from pathlib import Path
 SEED = 42
 LABELS = ("entailment", "neutral", "contradiction")
 FIELDS = {"text": ("premise", "hypothesis"), "trees": ("premise_parse", "hypothesis_parse")}
-GRID = list(itertools.product(("completion", "completion-alternative"), (0.3, 0.7),
-                              range(3), ("base", "0", "1", "2", "3", "4")))
+# Append greedy groups after the original sampling groups to preserve their IDs.
+GRID = [setting for modes in ((0.3, 0.7), ("greedy",))
+        for setting in itertools.product(("completion", "completion-alternative"), modes,
+                                         range(3), ("base", "0", "1", "2", "3", "4"))]
 
 
 def pair_key(row, fields):
@@ -92,16 +94,23 @@ def summarize(control):
     summary = []
     completed = 0
     counted = 0
+    with (control / "grid.tsv").open() as stream:
+        settings = list(csv.reader(stream, delimiter="\t"))
+    # Past sampling-only grids remain reproducible.
+    assert len(settings) in (72, len(GRID))
+    assert settings == [list(map(str, entry)) for entry in GRID[:len(settings)]]
     for fmt in FIELDS:
         with (control / f"{fmt}.pkl").open("rb") as stream:
             folds = pickle.load(stream)[0]
-        for group, (prompt, temperature, shots, adapter) in enumerate(GRID):
+        for group, (prompt, temperature, shots, adapter) in enumerate(GRID[:len(settings)]):
             stem = control.parent / "predictions" / f"group-{group}" / fmt
             model = "qwen-0.5b-base"
             if adapter != "base":
                 stem = stem / f"adapter-{adapter}"
                 model += "-ft-lora"
-            path = stem / prompt / f"temperature-{temperature}"
+            path = stem / prompt
+            if temperature != "greedy":
+                path /= f"temperature-{temperature}"
             pooled = [[0]*4 for _ in LABELS]
             for fold, data in folds.items():
                 demo = json.loads((path / "demonstrations" / f"fold-{fold}.json").read_bytes())
@@ -124,7 +133,7 @@ def summarize(control):
                                     shots=shots, fold=fold, **r) for r in class_metrics(cm))
             summary.extend(dict(format=fmt, adapter=adapter, prompt=prompt, temperature=temperature,
                                 shots=shots, fold="pooled", **r) for r in class_metrics(pooled))
-    assert completed == 720 and counted == 1415808, (completed, counted)
+    assert completed == len(settings) * 10 and counted == len(settings) * 2 * 9832, (completed, counted)
     out = control.parent / "metrics.csv"
     with out.with_suffix(".tmp").open("w", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=summary[0].keys())
