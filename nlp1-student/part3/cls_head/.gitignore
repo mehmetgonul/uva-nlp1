@@ -1,0 +1,5 @@
+cache/
+models/
+predictions/
+logs/*
+!logs/.gitkeep
