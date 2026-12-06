@@ -13,8 +13,21 @@ class BatchDipper:
             model_path, dtype=torch.bfloat16, device_map={"": "cuda"}
         ).eval()
 
-    @torch.inference_mode()
     def rewrite(self, originals, args, seed):
+        try:
+            return self._generate(originals, args, seed)
+        except torch.OutOfMemoryError:
+            if len(originals) == 1:
+                raise
+        # Release the failed generation's traceback and KV cache before retrying.
+        torch.cuda.empty_cache()
+        mid = len(originals) // 2
+        print(f"Retrying {len(originals)} inputs in smaller batches", flush=True)
+        return (self.rewrite(originals[:mid], args, seed)
+                + self.rewrite(originals[mid:], args, seed + mid))
+
+    @torch.inference_mode()
+    def _generate(self, originals, args, seed):
         set_seed(seed)
         sentences = [sent_tokenize(" ".join(text.split())) for text in originals]
         rewritten = [""] * len(originals)
