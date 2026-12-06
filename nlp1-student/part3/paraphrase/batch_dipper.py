@@ -7,10 +7,22 @@ from transformers import T5ForConditionalGeneration, T5Tokenizer, set_seed
 
 
 class BatchDipper:
-    def __init__(self, model_path, tokenizer_path):
+    def __init__(self, model_path, tokenizer_path, cpu_encoder_blocks=0):
         self.tokenizer = T5Tokenizer.from_pretrained(tokenizer_path)
+        device_map = {"": "cuda"}
+        if cpu_encoder_blocks:
+            from transformers import T5Config
+
+            layers = T5Config.from_pretrained(model_path).num_layers
+            if not 0 <= cpu_encoder_blocks <= layers:
+                raise ValueError(f"cpu_encoder_blocks must be between 0 and {layers}")
+            device_map = dict.fromkeys(
+                ["shared", "encoder.embed_tokens", "encoder.final_layer_norm", "decoder", "lm_head"], 0
+            )
+            device_map.update({f"encoder.block.{i}": "cpu" if i < cpu_encoder_blocks else 0
+                               for i in range(layers)})
         self.model = T5ForConditionalGeneration.from_pretrained(
-            model_path, dtype=torch.bfloat16, device_map={"": "cuda"}
+            model_path, dtype=torch.bfloat16, device_map=device_map
         ).eval()
 
     def rewrite(self, originals, args, seed):

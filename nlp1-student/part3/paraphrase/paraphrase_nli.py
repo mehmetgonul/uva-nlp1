@@ -42,6 +42,8 @@ def main():
                         help="Use batched BF16 generation and resumable chunks when greater than one")
     parser.add_argument("--model_path", default="kalpeshk2011/dipper-paraphraser-xxl")
     parser.add_argument("--tokenizer_path", default="google/t5-v1_1-xxl")
+    parser.add_argument("--cpu_encoder_blocks", type=int, default=0,
+                        help="Offload encoder blocks for batched generation on a shared GPU")
     args = parser.parse_args()
     if args.batch_size < 1:
         parser.error("--batch_size must be positive")
@@ -94,7 +96,7 @@ def main():
                 raise ValueError(f"Different batch settings in {directory}; choose another --output_dir")
             settings.write_text(json.dumps(metadata, indent=2) + "\n")
             if paraphraser is None:
-                paraphraser = BatchDipper(args.model_path, args.tokenizer_path)
+                paraphraser = BatchDipper(args.model_path, args.tokenizer_path, args.cpu_encoder_blocks)
             items = [(field, index) for field, ids in groups.items() for index in ids]
             write_batches(directory, items, pairs, row_ids, args, fold_seed, paraphraser)
             _save_pickle(directory, fold, folds[fold], row_ids, metadata)
