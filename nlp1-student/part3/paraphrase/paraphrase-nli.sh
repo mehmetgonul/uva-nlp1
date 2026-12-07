@@ -1,9 +1,6 @@
-# All five folds
-bash part3/paraphrase/paraphrase-nli.sh 42
-
-# Only fold 0
-bash part3/paraphrase/paraphrase-nli.sh 42 0
-
+#!/usr/bin/env bash
+# All five folds: bash part3/paraphrase/paraphrase-nli.sh 42
+# One fold: bash part3/paraphrase/paraphrase-nli.sh 42 0
 set -e
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 

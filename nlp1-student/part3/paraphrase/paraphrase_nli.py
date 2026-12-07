@@ -38,7 +38,15 @@ def main():
     parser.add_argument("--top_k", type=int, default=None)
     parser.add_argument("--max_length", type=int, default=512)
     parser.add_argument("--do_sample", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--batch_size", type=int, default=1,
+                        help="Use batched BF16 generation and resumable chunks when greater than one")
+    parser.add_argument("--model_path", default="kalpeshk2011/dipper-paraphraser-xxl")
+    parser.add_argument("--tokenizer_path", default="google/t5-v1_1-xxl")
+    parser.add_argument("--cpu_encoder_blocks", type=int, default=0,
+                        help="Offload encoder blocks for batched generation on a shared GPU")
     args = parser.parse_args()
+    if args.batch_size < 1:
+        parser.error("--batch_size must be positive")
 
     from part3.cls_head.data_nli import load_snli_pairs
     from part3.fine_tuning.data_nli import cross_validation_split
@@ -67,12 +75,33 @@ def main():
             "top_p": args.top_p, "top_k": args.top_k,
             "max_length": args.max_length, "do_sample": args.do_sample,
         }
+        if args.batch_size > 1:
+            metadata.update(batch_size=args.batch_size, dtype="bfloat16",
+                            model_path=args.model_path, tokenizer_path=args.tokenizer_path,
+                            batch_seed_rule="fold_seed * 1000000 + batch_start")
         if output_path.exists() and metadata_path.exists():
             if json.loads(metadata_path.read_text()) != metadata:
                 raise ValueError(f"Different settings already saved in {directory}; choose another --output_dir")
             if not (directory / "paraphrases.pkl").exists():
                 _save_pickle(directory, fold, folds[fold], row_ids, metadata)
             print(f"Reusing fold {fold}: {directory} (JSONL and PKL)", flush=True)
+            continue
+
+        if args.batch_size > 1:
+            from part3.paraphrase.batch_dipper import BatchDipper, write_batches
+
+            directory.mkdir(parents=True, exist_ok=True)
+            settings = directory / "batch-settings.json"
+            if settings.exists() and json.loads(settings.read_text()) != metadata:
+                raise ValueError(f"Different batch settings in {directory}; choose another --output_dir")
+            settings.write_text(json.dumps(metadata, indent=2) + "\n")
+            if paraphraser is None:
+                paraphraser = BatchDipper(args.model_path, args.tokenizer_path, args.cpu_encoder_blocks)
+            items = [(field, index) for field, ids in groups.items() for index in ids]
+            write_batches(directory, items, pairs, row_ids, args, fold_seed, paraphraser)
+            _save_pickle(directory, fold, folds[fold], row_ids, metadata)
+            metadata_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+            print(f"Saved fold {fold}: {directory}", flush=True)
             continue
 
         if paraphraser is None:
