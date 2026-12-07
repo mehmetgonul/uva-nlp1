@@ -1,0 +1,27 @@
+#!/bin/bash
+#SBATCH --partition=gpu_mig
+#SBATCH --gpus=1
+#SBATCH --cpus-per-task=9
+#SBATCH --time=00:30:00
+#SBATCH --output=fine_tuning/logs/install-%j.out
+
+# Run from part3/:  sbatch fine_tuning/install_env.job
+# Creates ~/nlp1-venv, which fine-tuning-nli.sh activates.
+
+module purge
+module load 2025
+module load Anaconda3/2025.06-1
+
+python3 -m venv ~/nlp1-venv
+source ~/nlp1-venv/bin/activate
+
+pip install --upgrade pip
+pip install -r ../requirements.txt
+pip install transformers peft trl sentencepiece
+
+# Check that PyTorch sees the GPU (expect a CUDA version, not None)
+python -c "
+import torch, transformers, peft, trl
+print('torch', torch.__version__, 'cuda', torch.version.cuda)
+print('cuda available:', torch.cuda.is_available())
+print('transformers', transformers.__version__, 'peft', peft.__version__, 'trl', trl.__version__)"
