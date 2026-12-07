@@ -112,7 +112,7 @@ class FineTuning:
             return dataset.map(self._tokenize, batched=True, batch_size=16, remove_columns=dataset.column_names)
 
         tokenized_training_dataset = tokenize_rows(training_set)
-        tokenized_validation_dataset = tokenize_rows(validation_set)
+        tokenized_validation_dataset = None if self.training_args.eval_strategy == "no" else tokenize_rows(validation_set)
         data_collator = DataCollatorForSeq2Seq(tokenizer=self.tokenizer, padding=True, label_pad_token_id=-100)
 
         # Train the LoRA adapter

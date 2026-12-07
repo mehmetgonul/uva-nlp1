@@ -186,6 +186,8 @@ if __name__ == "__main__":
     # Parse arguments
     parser = argparse.ArgumentParser()
     parser.add_argument("--fold", type=int, default=None)
+    parser.add_argument("--adapter-fold", type=int, choices=range(5),
+                        help="Use this SNLI LoRA adapter on every selected evaluation fold")
     parser.add_argument("--shots", type=int, default=0, choices=range(MAX_SHOTS + 1),
                       help="Total demonstrations per fold")
     parser.add_argument("--prompt", choices=["completion", "completion-alternative", "instruct"], default="completion")
@@ -195,6 +197,10 @@ if __name__ == "__main__":
     parser.add_argument("--input_path", type=Path, default=FOLDS_PATH)
     parser.add_argument("--output_path", type=Path, default=RESULTS_DIR / "predictions")
     args = parser.parse_args()
+    if args.adapter_fold is not None:
+        if not args.model_name.endswith("-ft-lora"):
+            parser.error("--adapter-fold requires a LoRA model")
+        args.output_path = args.output_path / f"adapter-{args.adapter_fold}"
     if args.prompt == "instruct" and "instruct" not in args.model_name:
         parser.error("--prompt instruct requires a Qwen Instruct model")
     args.output_path = args.output_path / args.prompt
@@ -281,14 +287,15 @@ if __name__ == "__main__":
     gen = None
     for fold, data in tqdm(runs):
         instruction = fold_instruction(data.get("training_source", data), fold)
-        if args.model_name.endswith("-ft-lora"):
+        if gen is None and args.model_name.endswith("-ft-lora"):
             adapters = Path(__file__).resolve().parents[2] / "fine_tuning" / "lora-models"
-            adapter = adapters / f"seed-{SEED}" / f"{args.model_name.removesuffix('-ft-lora')}-fold-{fold}" / "lora-adapter"
+            adapter_fold = fold if args.adapter_fold is None else args.adapter_fold
+            adapter = adapters / f"seed-{SEED}" / f"{args.model_name.removesuffix('-ft-lora')}-fold-{adapter_fold}" / "lora-adapter"
             if not adapter.is_dir():
                 raise FileNotFoundError(f"Missing LoRA adapter for fold {fold}: {adapter}")
             gen = Generation(args.model_name, args.device, adapter_path=adapter, prompt=args.prompt)
         elif gen is None:
             gen = Generation(args.model_name, args.device, prompt=args.prompt)
         generate_predictions(gen, data, fold, instruction, batch_size=BATCH_SIZE)
-        if args.model_name.endswith("-ft-lora"):
+        if args.model_name.endswith("-ft-lora") and args.adapter_fold is None:
             gen = None
