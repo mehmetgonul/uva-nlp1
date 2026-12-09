@@ -53,6 +53,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=rnn_dir / "output" / "conceptnet")
     parser.add_argument("--device", default=device)
+    parser.add_argument("--fold", type=int, choices=range(NUM_FOLDS), action="append",
+                        help="Train this fold. Repeat the flag to select multiple folds.")
     args = parser.parse_args()
     output_dir = args.output_dir
     device = args.device
@@ -77,10 +79,14 @@ if __name__ == "__main__":
                 f"-pairx{PAIR_REPEATS}"
             )
             run_dir = output_dir / name / f"seed-{seed}"
-            try:
-                run_dir.mkdir(parents=True)
-            except FileExistsError:
-                print(f"Skipping existing run: {run_dir}", flush=True)
+            requested_folds = range(NUM_FOLDS) if args.fold is None else dict.fromkeys(args.fold)
+            pending_folds = [
+                fold for fold in requested_folds
+                if not all((run_dir / f"fold-{fold}" / artifact).is_file()
+                           for artifact in ("model.json", "model.pt", "metric.json", "predictions.csv.gz"))
+            ]
+            if not pending_folds:
+                print(f"Skipping completed folds: {run_dir}", flush=True)
                 continue
 
             if corpus is None:
@@ -92,7 +98,7 @@ if __name__ == "__main__":
             if folds is None:
                 folds = data.cross_validation_split(corpus, row_ids, NUM_FOLDS, seed)
 
-            print(f"Running {name}, seed={seed}", flush=True)
+            print(f"Running {name}, seed={seed}, folds={pending_folds}", flush=True)
             run = experiment.cross_validation(
                 data_splits=folds,
                 outcome_space=data.SNLI_LABELS,
@@ -117,6 +123,7 @@ if __name__ == "__main__":
                 shared_table=table_path,
                 random_init_embeddings=embedding_model == "scratch",
                 pair_repeats=PAIR_REPEATS,
+                folds=pending_folds,
                 save_to=run_dir,
             )
             print(f"Validation accuracies: {run['accuracies']}", flush=True)

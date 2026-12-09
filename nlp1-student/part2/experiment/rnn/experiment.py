@@ -293,6 +293,7 @@ def cross_validation(
     shared_table=None,
     random_init_embeddings=False,
     pair_repeats=1,
+    folds=None,
 ):
     """
     Trains and evaluates k models using a k-fold data split for cross validation. 
@@ -311,7 +312,7 @@ def cross_validation(
 
     models, predictions, accuracies = OrderedDict(), OrderedDict(), OrderedDict()
     
-    for fold in tqdm(data_splits.keys()):
+    for fold in tqdm(data_splits if folds is None else folds):
         training_set = data_splits[fold]["training"]
         validation_set = data_splits[fold]["validation"]
 
