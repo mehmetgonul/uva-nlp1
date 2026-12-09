@@ -2,6 +2,7 @@ import argparse
 import csv
 import json
 import sys
+from contextlib import ExitStack
 from functools import cache
 from itertools import chain
 from pathlib import Path
@@ -36,6 +37,7 @@ def main():
     parser.add_argument("--input-path", type=Path,
                         help="Local validation_mismatched Parquet; default: nyu-mll/multi_nli on Hugging Face")
     parser.add_argument("--output-path", type=Path, default=HERE / "results" / "multinli.csv")
+    parser.add_argument("--predictions-path", type=Path, help="Optional per-example predictions CSV")
     parser.add_argument("--batch-size", type=int, default=512)
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
@@ -73,9 +75,16 @@ def main():
     columns = ["run", "format", "seed", "fold", "n", "accuracy", "precision", "recall", "f1", "loss"]
     args.output_path.parent.mkdir(parents=True, exist_ok=True)
     print(f"Evaluating {len(models)} checkpoints on {len(rows)} {args.format} pairs using {args.device}", flush=True)
-    with args.output_path.open("w", newline="", encoding="utf-8") as stream:
+    with ExitStack() as files:
+        stream = files.enter_context(args.output_path.open("w", newline="", encoding="utf-8"))
         writer = csv.DictWriter(stream, fieldnames=columns)
         writer.writeheader()
+        prediction_writer = None
+        if args.predictions_path is not None:
+            args.predictions_path.parent.mkdir(parents=True, exist_ok=True)
+            prediction_stream = files.enter_context(args.predictions_path.open("w", newline="", encoding="utf-8"))
+            prediction_writer = csv.writer(prediction_stream)
+            prediction_writer.writerow(["run", "format", "seed", "fold", "row", "label", "prediction"])
         for path in models:
             config = json.loads(path.with_suffix(".json").read_text())
             table_path = (path.parent / config["embedding_table"]).resolve()
@@ -94,6 +103,11 @@ def main():
                           f1=f1, loss=result["loss"])
             writer.writerow(record)
             stream.flush()
+            if prediction_writer is not None:
+                prediction_writer.writerows(
+                    (record["run"], args.format, record["seed"], record["fold"], row, label, prediction)
+                    for row, (label, prediction) in enumerate(zip(labels, predictions, strict=True))
+                )
             print(f"{record['run']} seed={record['seed']} fold={record['fold']} "
                   f"accuracy={record['accuracy']:.4f} macro_f1={f1:.4f}", flush=True)
             del net
