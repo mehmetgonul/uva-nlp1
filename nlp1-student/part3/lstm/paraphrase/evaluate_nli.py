@@ -68,10 +68,10 @@ def check_label_mapping(table_path):
         raise ValueError(f"Expected checkpoint label IDs {dict(enumerate(LABELS))}: {table_path}")
 
 
-def predict(net, rows, prefix, table_path, batch_size, device):
+def predict(net, rows, prefix, table_path, batch_size, device, *, pair_repeats=1):
     inputs = [dict(premise=row[prefix + "premise"], hypothesis=row[prefix + "hypothesis"],
                    label=row["label"]) for row in rows]
-    loader = make_loader(inputs, table_path)
+    loader = make_loader(inputs, table_path, pair_repeats=pair_repeats)
     loader = DataLoader(loader.dataset, batch_size=batch_size, shuffle=False, collate_fn=loader.collate_fn)
     result = experiment.evaluate(net, loader, torch.nn.NLLLoss(), device)
     return list(chain.from_iterable(result["predictions"]))
@@ -148,8 +148,11 @@ def main():
         table_path = (path.parent / config["embedding_table"]).resolve()
         check_label_mapping(table_path)
         net = experiment.load(path, device=args.device)
-        original = predict(net, rows, "original_", table_path, args.batch_size, args.device)
-        paraphrase = predict(net, rows, "", table_path, args.batch_size, args.device)
+        pair_repeats = config.get("pair_repeats", 1)
+        original = predict(net, rows, "original_", table_path, args.batch_size, args.device,
+                           pair_repeats=pair_repeats)
+        paraphrase = predict(net, rows, "", table_path, args.batch_size, args.device,
+                             pair_repeats=pair_repeats)
         del net
         records = [dict(row_id=row["row_id"], fold=fold, seed=args.seed,
                         field=row["paraphrased_field"], label=row["label"], model=args.run,

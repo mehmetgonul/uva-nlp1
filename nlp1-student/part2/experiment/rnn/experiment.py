@@ -120,6 +120,7 @@ def train(
     seed=None,
     shared_table=None,
     random_init_embeddings=False,
+    pair_repeats=1,
 ):
     """Train on labelled texts, or on token IDs when tokenizer is None."""
     if opt_kwargs['num_epochs'] < 1:
@@ -177,6 +178,8 @@ def train(
     }
     if shared_table is not None:
         args['embedding_table'] = str(shared_table)
+    if pair_repeats != 1:
+        args['pair_repeats'] = pair_repeats
     with open(f"{save_to}.json", "w", encoding="utf-8") as f:        
         json.dump(args, f, indent=2, ensure_ascii=False) 
 
@@ -289,6 +292,7 @@ def cross_validation(
     seed=None,
     shared_table=None,
     random_init_embeddings=False,
+    pair_repeats=1,
 ):
     """
     Trains and evaluates k models using a k-fold data split for cross validation. 
@@ -333,6 +337,7 @@ def cross_validation(
                 seed=seed,
                 shared_table=table_ref,
                 random_init_embeddings=random_init_embeddings,
+                pair_repeats=pair_repeats,
             )
             best = metrics[best_epoch]["val_metrics"]
             models[fold] = str(fold_folder / "model")

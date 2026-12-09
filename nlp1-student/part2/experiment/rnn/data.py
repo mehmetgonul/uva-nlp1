@@ -52,8 +52,13 @@ def load_numberbatch():
     return NumberbatchTable(vocab, vectors, CONCEPTNET.url)
 
 
-def load_snli_training(cache_dir):
-    """Load labelled SNLI training pairs as premise IDs + <sep> + hypothesis IDs."""
+def encode_pair(premise, hypothesis, sep_id, pair_repeats=1):
+    pair = premise + [sep_id] + hypothesis
+    return pair + ([sep_id] + pair) * (pair_repeats - 1)
+
+
+def load_snli_training(cache_dir, *, pair_repeats=1):
+    """Load labelled SNLI training pairs as token IDs."""
     data = load_dataset("stanfordnlp/snli", split="train", cache_dir=str(cache_dir)).to_pandas()
     data = data.loc[data["label"].isin([0, 1, 2])].dropna(subset=["premise", "hypothesis"])
 
@@ -73,7 +78,7 @@ def load_snli_training(cache_dir):
 
     sep_id = vocab.index("<sep>")
     inputs = (
-        sentences[premise] + [sep_id] + sentences[hypothesis]
+        encode_pair(sentences[premise], sentences[hypothesis], sep_id, pair_repeats)
         for premise, hypothesis in zip(data["premise"], data["hypothesis"])
     )
     corpus = LabelledCorpus(inputs, data["label"].to_numpy(dtype=np.int64))

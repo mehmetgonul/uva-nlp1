@@ -61,12 +61,12 @@ def main():
         parser.error("Expected nonempty MultiNLI data with labels 0, 1, 2")
 
     @cache
-    def loader_for(table_path):
+    def loader_for(table_path, pair_repeats):
         table = torch.load(table_path, map_location="cpu", weights_only=True, mmap=True)
         check_label_mapping(table.get("labels"), str(table_path))
         del table
         # Reuse the training tokenizer, Numberbatch normalization and <sep> encoding.
-        loader = make_loader(rows, table_path)
+        loader = make_loader(rows, table_path, pair_repeats=pair_repeats)
         return DataLoader(loader.dataset, batch_size=args.batch_size, shuffle=False,
                           collate_fn=loader.collate_fn)
 
@@ -79,7 +79,7 @@ def main():
         for path in models:
             config = json.loads(path.with_suffix(".json").read_text())
             table_path = (path.parent / config["embedding_table"]).resolve()
-            loader = loader_for(table_path)
+            loader = loader_for(table_path, config.get("pair_repeats", 1))
             net = experiment.load(path, device=args.device)
             result = experiment.evaluate(net, loader, torch.nn.NLLLoss(), args.device)
             predictions = list(chain.from_iterable(result["predictions"]))

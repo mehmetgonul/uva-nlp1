@@ -14,11 +14,11 @@ LSTM_BIDIRECTIONAL = [False]
 CLASSIFIER_HIDDEN_SIZES = [(50, 50)]
 CLASSIFIER_DROPOUT_RATES = [0.1]
 
-# LEARNING_RATES = [3e-3, 1e-3, 5e-4]
-LEARNING_RATES = [3e-3]
+LEARNING_RATES = [1e-3]
 WEIGHT_DECAYS = [1e-4]
-BATCH_SIZES = [128]
+BATCH_SIZES = [256]
 NUM_EPOCHS = [20]
+PAIR_REPEATS = 2
 
 
 def lstm_run_stem(depth, hidden_size, bidirectional, embedding_model):
@@ -32,6 +32,7 @@ def lstm_run_stem(depth, hidden_size, bidirectional, embedding_model):
 
 
 if __name__ == "__main__":
+    import argparse
     import sys
     from itertools import product
     from pathlib import Path
@@ -49,7 +50,12 @@ if __name__ == "__main__":
     elif torch.backends.mps.is_available():
         device = "mps"
 
-    output_dir = Path("/Users/mehmetvecdigonul/git/uva-nlp1/nlp1-student/part2/experiment/rnn/output/conceptnet")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, default=rnn_dir / "output" / "conceptnet")
+    parser.add_argument("--device", default=device)
+    args = parser.parse_args()
+    output_dir = args.output_dir
+    device = args.device
     corpus = None
 
     for seed in SEEDS:
@@ -68,6 +74,7 @@ if __name__ == "__main__":
             name = (
                 f"{stem}-mlp{head}-drop{dropout}"
                 f"-lr{lr}-wd{weight_decay}-batch{batch_size}-epochs{epochs}-cv{NUM_FOLDS}"
+                f"-pairx{PAIR_REPEATS}"
             )
             run_dir = output_dir / name / f"seed-{seed}"
             try:
@@ -77,7 +84,9 @@ if __name__ == "__main__":
                 continue
 
             if corpus is None:
-                corpus, embeddings, row_ids = data.load_snli_training(project_dir / "cache")
+                corpus, embeddings, row_ids = data.load_snli_training(
+                    project_dir / "cache", pair_repeats=PAIR_REPEATS,
+                )
                 table_path = data.save_numberbatch(embeddings, output_dir)
                 print(f"Data ready | {len(corpus):,} SNLI pairs | device={device}", flush=True)
             if folds is None:
@@ -107,6 +116,7 @@ if __name__ == "__main__":
                 seed=seed,
                 shared_table=table_path,
                 random_init_embeddings=embedding_model == "scratch",
+                pair_repeats=PAIR_REPEATS,
                 save_to=run_dir,
             )
             print(f"Validation accuracies: {run['accuracies']}", flush=True)

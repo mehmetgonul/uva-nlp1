@@ -26,11 +26,9 @@ EVAL_BATCH_SIZE = 512
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "embed_and_pool"), str(HERE.parent), str(HERE.parents[2])]
 
-import matplotlib.pyplot as plt
 import torch
 from torch.utils.data import DataLoader
 
-from error_analysis import length, overlap, subsets
 from part2.lib.dataset import DEFAULT_CACHE_DIR, load_snli
 from rnn import data, experiment
 from rnn.rnn_main import EMBEDDING_MODELS, lstm_run_stem
@@ -64,8 +62,8 @@ def selected_runs():
                 yield run_dir, models
 
 
-def make_loader(rows, table_path):
-    """Encode each pair as premise IDs + <sep> + hypothesis IDs, as in rnn/data.py."""
+def make_loader(rows, table_path, *, pair_repeats=1):
+    """Encode each pair using the checkpoint's training input format."""
     table = torch.load(table_path, map_location="cpu", weights_only=True, mmap=True)
     words = table["words"]
     vocab = data.Vocabulary(words, default=words[table["unk_id"]], frozen=True)
@@ -76,13 +74,19 @@ def make_loader(rows, table_path):
             if text not in sentences:
                 tokens = tokenizer.tokens(text)
                 sentences[text] = [vocab.index(data.numberbatch_term(token)) for token in tokens]
-    inputs = (sentences[r["premise"]] + [table["sep_id"]] + sentences[r["hypothesis"]] for r in rows)
+    inputs = (
+        data.encode_pair(sentences[r["premise"]], sentences[r["hypothesis"]],
+                         table["sep_id"], pair_repeats)
+        for r in rows
+    )
     corpus = experiment.LabelledCorpus(inputs, [r["label"] for r in rows])
     return DataLoader(corpus, batch_size=EVAL_BATCH_SIZE, shuffle=False,
                       collate_fn=partial(experiment.collate_labelled_texts, padding_value=table["pad_id"]))
 
 
 def analysis_groups(rows):
+    from error_analysis import length, overlap, subsets
+
     # Keep row positions so every subset uses the same predictions for a fold.
     indexed = [dict(row, position=i) for i, row in enumerate(rows)]
     groups = [("Validation + test (all)", "full dataset", torch.arange(len(rows)))]
@@ -102,8 +106,9 @@ def table(models, groups, loader_for, device):
     accs = {name: [] for name, _, _ in groups}
     for path in models:
         with path.with_suffix(".json").open(encoding="utf-8") as f:
-            table_path = path.parent / json.load(f)["embedding_table"]
-        loader = loader_for(table_path.resolve())
+            config = json.load(f)
+        table_path = path.parent / config["embedding_table"]
+        loader = loader_for(table_path.resolve(), config.get("pair_repeats", 1))
         net = experiment.load(path, device=device)
         metrics = experiment.evaluate(net, loader, torch.nn.NLLLoss(), device)
         predictions = torch.tensor(list(chain.from_iterable(metrics["predictions"])))
@@ -120,6 +125,8 @@ def format_accuracy(acc, std):
 
 
 def save_table(rows, path, title):
+    import matplotlib.pyplot as plt
+
     columns = ["", "Pairs", "Accuracy (%)", "Range"]
     fig, ax = plt.subplots(figsize=(9, 3.6))
     ax.axis("off")
@@ -141,8 +148,8 @@ def main(cache_dir=DEFAULT_CACHE_DIR):
     rows = None
 
     @cache
-    def loader_for(table_path):
-        return make_loader(rows, table_path)
+    def loader_for(table_path, pair_repeats):
+        return make_loader(rows, table_path, pair_repeats=pair_repeats)
 
     for run_dir, models in selected_runs():
         if rows is None:
