@@ -121,6 +121,7 @@ def train(
     shared_table=None,
     random_init_embeddings=False,
     pair_repeats=1,
+    epoch_callback=None,
 ):
     """Train on labelled texts, or on token IDs when tokenizer is None."""
     if opt_kwargs['num_epochs'] < 1:
@@ -221,6 +222,10 @@ def train(
             f"val acc: {val_metrics['accuracy']:.4f}"
             )
         
+        if epoch_callback is not None:
+            with torch.random.fork_rng(devices=[device] if device.type == "cuda" else []):
+                epoch_callback(epoch + 1, model, args, train_metrics, val_metrics)
+
         # Saving the best model according to validation loss
         if epoch == 0 or val_metrics["loss"] <= best_val_loss:
             best_val_loss = val_metrics["loss"]
