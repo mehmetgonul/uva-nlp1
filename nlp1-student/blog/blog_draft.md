@@ -6,7 +6,7 @@ If two statements were put infront where in one it was told that prople are on b
 For our experiments we decided to use the Stanford Natural Language Inference dataset[1] (SNLI). 
 In addition to the SNLI dataset we later looked at performance on out of distribution data using paraphrasing and the Multi-Genre Natural Language Inference dataset[2] (MultiNLI).
 
-### SNLI dataset
+### SNLI
 The SNLI dataset contains around 570,000 examples we could use for our natural language inference task.  
 The structure of the dataset is simple, it consists of pairs of statements, one called the premise and one called the hypothesis. 
 These pairs also come with manually assigned labels based on their relationship as shown in the table below: 
@@ -18,11 +18,11 @@ These pairs also come with manually assigned labels based on their relationship 
 | Children smiling and waving at camera | The kids are frowning| Contradiction |
 
 A premise entails a hypothesis when a person reading the premise would typically conclude that the hypothesis is true. 
-A contradiction is the exact opposite, the hypothesis would be interpreted as untrue.
-The neutral lable is used as a result of lack of information to make a conclusion
+A contradiction is the exact opposite, the hypothesis would be interpreted as untrue. The neutral lable is used as a result of lack of information to make a conclusion.
 
-### SNLI paraphrase.
-In order to see if the models generalize well to different datasets we used the DIPPER paraphraser to rewrite parts of the SNLI dataset. 
+---
+
+In addition to see if the models generalize well to different datasets we used the DIPPER paraphraser to rewrite parts of the SNLI dataset. 
 Per fold a raondom 10% of pairs had only the premis paraphrased, and another 10% had only the hypothesis paraphrased.
 
 ### MultiNLI 
@@ -30,9 +30,9 @@ The corpus is composed of 433,000 sentence pairs and is modeled on the SNLI dats
 It differs in that it covers a range of genres of spoken and written text, and supports a cross-genre generalization evaluation.
 The appeal of this dataset therefore was that the format was the same, the content was from different domains.
 
-### MultiNLI parse trees
-Each sentence pair in the MultiNLI dataset also comes with an alternative representaion - automatically generated parse tress. 
-The parse trees add information about the syntax of the sentence, and are meant as input for tree structured models.
+--- 
+
+Each sentence pair in the MultiNLI dataset also comes with an alternative representaion - automatically generated parse tress. The parse trees add information about the syntax of the sentence, and are meant as input for tree structured models.
 
 > **Premise example**  
 > `Fun for adults and children.`
