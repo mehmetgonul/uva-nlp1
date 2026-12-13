@@ -42,16 +42,16 @@ Each sentence pair in the MultiNLI dataset also comes with an alternative repres
 
 ## LSTM
 ![LSTM Variants Tested](resources/lstm_comparison.png)
-For the LSTM example we focused on three models. Other than the base LSTM we also trained a bidirectional LSTM and a new variant we wanted to experiment with. The bidirectional LSTM (biLSTM) works as given in the figure above. Two different LSTMs start reading the sequence where one starts from the beginning and the other starts from the end. After the sequence is processed in both ways, the final hidden states produced by both LSTMs are concatenated. This is expected to give a richer representation as when LSTMs are processing sequences, they can forget eariler information. By going both ways, both the information about both the start and the end can be preserved. Therefore it can be expected for the bidirectional LSTM to perform better.
+For the LSTM (Hochreiter & Schmidhuber, 1997) example we focused on three models. Other than the base LSTM we also trained a bidirectional LSTM and a new variant we wanted to experiment with. The bidirectional LSTM (biLSTM) (Graves & Schmidhuber, 2005) works as given in the figure above. Two different LSTMs start reading the sequence where one starts from the beginning and the other starts from the end. After the sequence is processed in both ways, the final hidden states produced by both LSTMs are concatenated. This is expected to give a richer representation as when LSTMs are processing sequences, they can forget eariler information. By going both ways, both the information about both the start and the end can be preserved. Therefore it can be expected for the bidirectional LSTM to perform better.
 
-The other LSTM variation combines two different ideas. First is that LSTMs can spontaneously develop meta-learning capabilities. In other words they can to learn to learn. The intuitive explanation for this is that as LSTMs are recurrent, as they are updating the hidden states they also learn how to better update the hidden states. The second design choice is motivated from the observation that passing the same sequence twice to large linear recurrent models improved performance. In this setup models first processed the sequence and in the second time they knew what part to focus and preserve in the hidden state. In the diagram is addressed as JRT (Just Read Twice).
+The other LSTM variation combines two different ideas. First is that LSTMs can spontaneously develop meta-learning capabilities (Hochreiter et al., 2001; J. X. Wang et al., 2018). In other words they can to learn to learn. The intuitive explanation for this is that as LSTMs are recurrent, as they are updating the hidden states they also learn how to better update the hidden states. The second design choice is motivated from the finding that passing the same sequence twice to large linear recurrent models improved performance (Arora et al., 2024). In this setup models first processed the sequence and in the second time they knew what part to focus and preserve in the hidden state. In the diagram is addressed as JRT (Just Read Twice) inspired from the original paper.
 
-To make this applicable to our setup we had to train the model with two passes over the sequence as our model is not trained to length generalize. Combining these two intuitions, we took the initial setup of the LSTM and instead had sequences be processed twice. The hypothesis on this was for LSTMs to also to meta learn the setup and generalize to OOD domains better. The results contradicted this hypothesis and we saw worse performance. We currently do not have a further explanation on why that may be. The biLSTM variant it is possible to improve the models performance by modifying the training recepie. This is consistent with the past results obtained in
+To make this applicable to our setup we had to train the model with two passes over the sequence as our model is not trained to length generalize. Combining these two intuitions, we took the initial setup of the LSTM and instead had sequences be processed twice. The hypothesis on this was for LSTMs to also do meta learning and generalize to OOD domains better. The results contradicted this hypothesis and we saw worse performance. We currently do not have a further explanation on why that may be. The biLSTM variant it is possible to improve the models performance by modifying the training recepie. Our biLSTM results are consistent with (Chen et al., 2018) where they saw an improvement in performance in SNLI from LSTM. However, in Tay et al. (2018) it was seen that biLSTM performed worse on MultiNLI where we saw the opposite. This was also within their architectural framework, so the differences in model settings can also take an affect.
 
 | Model | SNLI cross-validation accuracy | MultiNLI text accuracy | MultiNLI parses accuracy |
 |---|---:|---:|---:|
 | LSTM | (76.53 ± 0.20)% | (49.12 ± 1.18)% | (35.04 ± 1.70)% |
-| BiLSTM | (78.10 ± 0.30)% | (51.25 ± 0.99)% | (35.14 ± 1.92)% |
+| BiLSTM | **(78.10 ± 0.30)%** | **(51.25 ± 0.99)%** | **(35.14 ± 1.92)%** |
 | JRT LSTM | (72.06 ± 0.19)% | (46.84 ± 0.45)% | (33.02 ± 1.76)% |
 
 
@@ -73,7 +73,7 @@ Qwen2.5 0.5b comes in two variants Base and Instruct. The ​​Instruct variant
 
 *Zero-shot accuracy and macro-F1 on SNLI for each Qwen model and prompt format.*
 
-As expected Qwen-Instruct performed better when the prompt was tuned for chatting, but the question remained. **Why does the model perform worse after more training than it did at an earlier checkpoint?** One explanation is that the task itself. We give the model the premise and hypothesis and an unfinished answer, a format also used in multiple-choice evaluations (Wang et al., 2024).
+As expected Qwen-Instruct performed better when the prompt was tuned for chatting, but the question remained. **Why does the model perform worse after more training than it did at an earlier checkpoint?** One explanation is that the task itself. We give the model the premise and hypothesis and an unfinished answer, a format also used in multiple-choice evaluations (X. Wang et al., 2024).
 
 **Premise:** A man is playing a guitar.  
 **Hypothesis:** A person is playing an instrument.  
@@ -150,13 +150,27 @@ Throughout the course, we used AI for assistance in code writing and bug fixes. 
 
 ## References
 
+Arora, S., Timalsina, A., Singhal, A., Spector, B., Eyuboglu, S., Zhao, X., Rao, A., Rudra, A., & Ré, C. (2024). *Just read twice: Closing the recall gap for recurrent language models* [Preprint]. arXiv:2407.05483
+
 Bowman, S. R., Angeli, G., Potts, C., & Manning, C. D. (2015). A large annotated corpus for learning natural language inference. In L. Màrquez, C. Callison-Burch, & J. Su (Eds.), *Proceedings of the 2015 Conference on Empirical Methods in Natural Language Processing* (pp. 632–642). Association for Computational Linguistics. doi:10.18653/v1/D15-1075
+
+Chen, Q., Ling, Z.-H., & Zhu, X. (2018). Enhancing sentence embedding with generalized pooling. In E. M. Bender, L. Derczynski, & P. Isabelle (Eds.), *Proceedings of the 27th International Conference on Computational Linguistics* (pp. 1815–1826). Association for Computational Linguistics. ACL Anthology ID C18-1154
+
+Graves, A., & Schmidhuber, J. (2005). Framewise phoneme classification with bidirectional LSTM and other neural network architectures. *Neural Networks, 18*(5–6), 602–610. doi:10.1016/j.neunet.2005.06.042
+
+Hochreiter, S., & Schmidhuber, J. (1997). Long short-term memory. *Neural Computation, 9*(8), 1735–1780. doi:10.1162/neco.1997.9.8.1735
+
+Hochreiter, S., Younger, A. S., & Conwell, P. R. (2001). Learning to learn using gradient descent. In G. Dorffner, H. Bischof, & K. Hornik (Eds.), *Artificial neural networks — ICANN 2001* (Lecture Notes in Computer Science, Vol. 2130, pp. 87–94). Springer. doi:10.1007/3-540-44668-0_13
 
 Hu, E. J., Shen, Y., Wallis, P., Allen-Zhu, Z., Li, Y., Wang, S., Wang, L., & Chen, W. (2022). LoRA: Low-rank adaptation of large language models. In *Proceedings of the Tenth International Conference on Learning Representations*.
 
 Qwen Team. (2024). *Qwen2.5 technical report* [Preprint]. arXiv:2412.15115v1
 
 Sclar, M., Choi, Y., Tsvetkov, Y., & Suhr, A. (2024). Quantifying language models’ sensitivity to spurious features in prompt design or: How I learned to start worrying about prompt formatting. In *Proceedings of the Twelfth International Conference on Learning Representations*.
+
+Tay, Y., Luu, A. T., & Hui, S. C. (2018). Compare, compress and propagate: Enhancing neural architectures with alignment factorization for natural language inference. In E. Riloff, D. Chiang, J. Hockenmaier, & J. Tsujii (Eds.), *Proceedings of the 2018 Conference on Empirical Methods in Natural Language Processing* (pp. 1565–1575). Association for Computational Linguistics. doi:10.18653/v1/D18-1185
+
+Wang, J. X., Kurth-Nelson, Z., Kumaran, D., Tirumala, D., Soyer, H., Leibo, J. Z., Hassabis, D., & Botvinick, M. (2018). Prefrontal cortex as a meta-reinforcement learning system. *Nature Neuroscience, 21*(6), 860–868. doi:10.1038/s41593-018-0147-8
 
 Wang, X., Ma, B., Hu, C., Weber-Genzel, L., Röttger, P., Kreuter, F., Hovy, D., & Plank, B. (2024). “My answer is C”: First-token probabilities do not match text answers in instruction-tuned language models. In L.-W. Ku, A. Martins, & V. Srikumar (Eds.), *Findings of the Association for Computational Linguistics: ACL 2024* (pp. 7407–7416). Association for Computational Linguistics. doi:10.18653/v1/2024.findings-acl.441
 
