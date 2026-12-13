@@ -51,11 +51,11 @@ The other LSTM variation combines two different ideas. First is that LSTMs can s
 
 To make this applicable to our setup we had to train the model with two passes over the sequence as our model is not trained to length generalize. Combining these two intuitions, we took the initial setup of the LSTM and instead had sequences be processed twice. The hypothesis on this was for LSTMs to also to meta learn the setup and generalize to OOD domains better. The results contradicted this hypothesis and we saw worse performance. We currently do not have a further explanation on why that may be. The biLSTM variant it is possible to improve the models performance by modifying the training recepie. This is consistent with the past results obtained in
 
-| Model | SNLI cross-validation accuracy (%) | MultiNLI text accuracy (%) | MultiNLI parses accuracy (%) |
+| Model | SNLI cross-validation accuracy | MultiNLI text accuracy | MultiNLI parses accuracy |
 |---|---:|---:|---:|
-| LSTM | 76.53 ± 0.20 | 49.12 ± 1.18 | 35.04 ± 1.70 |
-| BiLSTM | 78.10 ± 0.30 | 51.25 ± 0.99 | 35.14 ± 1.92 |
-| JRT LSTM | 72.06 ± 0.19 | 46.84 ± 0.45 | 33.02 ± 1.76 |
+| LSTM | (76.53 ± 0.20)% | (49.12 ± 1.18)% | (35.04 ± 1.70)% |
+| BiLSTM | (78.10 ± 0.30)% | (51.25 ± 0.99)% | (35.14 ± 1.92)% |
+| JRT LSTM | (72.06 ± 0.19)% | (46.84 ± 0.45)% | (33.02 ± 1.76)% |
 
 
 ## Attention, Qwen and LoRA
