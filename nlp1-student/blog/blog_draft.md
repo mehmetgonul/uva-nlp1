@@ -145,6 +145,6 @@ These tests gave us more context and pointed us at the conclusion. **We suspect 
 
 In the blog post we focused on the two of the model families we explored throghout the course. Initially, we explored the LSTMs, where we attempted to make certain changes to arhcitecture or agumented to data to cover the inherent weaknesses. While the BiLSTM was sucessful, the same cannot be said for the just read twice variant. The latter warrants further research. Moreover we saw a significant increase in the performance when using a transformers-based pretrained langauge model. 
 
-## AI Disclosure
+## AI Disclosure
 
 Throughout the course, we used AI for assistance in code writing and bug fixes. In this blog post, it is used for grammar fixes and help in the tikz plot code. The AI tools are not used for any of the intellectual contribution.
