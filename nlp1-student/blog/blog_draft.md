@@ -1,5 +1,5 @@
 ## HOOK
-If two statements were put infront where in one it was told that prople are on bikes and in the other people were sleeping, one can easily detect the contradiction there. This is not as easy for the neural langauge models. Why might that be? In this blog post we attempt to understand the results we got from these models and explore how we can improve the performance.
+Have you ever wondered what **a woman that is sitting on a bench looking at her phone** has to do with **a boy that eats chips**? We also haven't. But it turns out you get different answers depending who you ask. An LSTM is certainted that it is the woman who gave the chips to the boys (entailment), Qwen argues that the boys can't possibly be eating chips because the bench is occupied by the woman (contradiction), and the truth is they have nothing to do with one another (neutral). We experimented with different architectures and prompts to see which model can finally get this classification right.
 
 
 ## Datasets
