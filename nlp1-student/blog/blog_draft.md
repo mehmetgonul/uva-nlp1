@@ -1,3 +1,24 @@
+<style>
+.table-scroll {
+  overflow-x: auto;
+}
+
+.main-content .table-scroll table {
+  display: table;
+  width: 100%;
+  font-size: 0.9rem;
+}
+
+.main-content table th,
+.main-content table td {
+  padding: 0.4rem 0.65rem;
+}
+
+.main-content table td {
+  white-space: nowrap;
+}
+</style>
+
 <span style="float: left; font: bold 5.5em/0.8 Georgia, serif; margin: 0.06em 0.08em 0 0;">H</span>ave you ever wondered what **a woman that is sitting on a bench looking at her phone** has to do with **a boy that eats chips**? We also haven't. But it turns out you get different answers depending on who you ask. An LSTM is certain that it is the woman who gave the chips to the boy (entailment), Qwen argues that the boy can't possibly be eating chips because the bench is occupied by the woman (contradiction), and the truth is they have nothing to do with one another (neutral). We experimented with different architectures and prompts to see which model can finally get this classification right.
 
 
@@ -8,11 +29,15 @@ In addition to the SNLI dataset we later looked at performance on out of distrib
 ### SNLI
 The SNLI dataset contains around 570,000 examples we could use for our natural language inference task. The structure of the dataset is simple: it consists of pairs of statements, one called the premise and one called the hypothesis. These pairs also come with manually assigned labels based on their relationship as shown in the table below: 
 
+<div class="table-scroll" markdown="1">
+
 | Premise | Hypothesis | Label |
 | ----- | ----- | ----- |
 | Children smiling and waving at camera | There are children present | Entailment |
 | Children smiling and waving at camera | They are smiling at their parents | Neutral |
 | Children smiling and waving at camera | The kids are frowning| Contradiction |
+
+</div>
 
 A premise entails a hypothesis when a person reading the premise would typically conclude that the hypothesis is true. 
 A contradiction is the exact opposite: the hypothesis would be interpreted as untrue. The neutral label is used when there is not enough information to draw a conclusion.
@@ -48,11 +73,15 @@ The other LSTM variation combines two different ideas. First is that LSTMs can s
 
 To make this applicable to our setup we had to train the model with two passes over the sequence as our model is not trained to length generalize. Combining these two intuitions, we took the initial setup of the LSTM and instead had sequences be processed twice. The hypothesis on this was for LSTMs to also do meta-learning and generalize to OOD domains better. The results contradicted this hypothesis and we saw worse performance. We currently do not have a further explanation on why that may be. For the biLSTM variant, it is possible to improve the model's performance by modifying the training recipe. Our biLSTM results are consistent with (Chen et al., 2018) where they saw an improvement in performance in SNLI from LSTM. However, in Tay et al. (2018) it was seen that biLSTM performed worse on MultiNLI where we saw the opposite. This was also within their architectural framework, so the differences in model settings can also take an affect.
 
+<div class="table-scroll" markdown="1">
+
 | Model | SNLI cross-validation accuracy | MultiNLI text accuracy | MultiNLI parses accuracy |
 |---|---:|---:|---:|
 | LSTM | (76.53 ± 0.20)% | (49.12 ± 1.18)% | (35.04 ± 1.70)% |
 | BiLSTM | **(78.10 ± 0.30)%** | **(51.25 ± 0.99)%** | **(35.14 ± 1.92)%** |
 | JRT LSTM | (72.06 ± 0.19)% | (46.84 ± 0.45)% | (33.02 ± 1.76)% |
+
+</div>
 
 
 ## Attention, Qwen and LoRA
@@ -65,11 +94,15 @@ For the next experiment we used a bigger, LLM-style model. Our choice landed on 
 
 Qwen2.5 0.5b comes in two variants: Base and Instruct. The Instruct variant is the Base variant post-trained to act like a chat bot and understand intent better. Our first assumption was that we should go with the Instruct variant, since it was trained longer and understands intent. *It must be better for our task, right...? right?* **Well it was not.** And the truth was slightly more complicated. We evaluated three prompt combinations: Qwen-Base with a prompt tuned for completion (completion), and the Instruct variant with both the completion prompt and a chat-tuned prompt (chat).
 
+<div class="table-scroll" markdown="1">
+
 | Model | Zero-shot accuracy | Macro-F1 |
 | ----- | ----: | ----: |
 | Qwen Base (completion) | **(53.83 ± 0.09)%** | **(43.94 ± 0.09)%** |
 | Qwen Instruct (chat) | (44.50 ± 0.08)% | (36.55 ± 0.11)% |
 | Qwen Instruct (completion) | (39.74 ± 0.11)% | (29.19 ± 0.09)% |
+
+</div>
 
 *Zero-shot accuracy and macro-F1 on SNLI for each Qwen model and prompt format.*
 
@@ -81,11 +114,15 @@ As expected Qwen-Instruct performed better when the prompt was tuned for chattin
 
 This pattern is closer to an autoregressive objective than to what one might expect in post-training for the Instruct variant. And this might be the answer to why Base performed better, but digging deeper we find another interesting result. We looked at the distribution of predicted classes for the SNLI dataset.
 
+<div class="table-scroll" markdown="1">
+
 | Model | Entailment | Neutral | Contradiction |
 | ----- | ----: | ----: | ----: |
 | Qwen Base (completion) | **(70.98 ± 0.16)%** | (0.39 ± 0.02)% | (28.63 ± 0.16)% |
 | Qwen Instruct (chat) | **(79.29 ± 0.06)%** | (3.42 ± 0.06)% | (17.29 ± 0.11)% |
 | Qwen Instruct (completion) | (14.66 ± 0.05)% | **(85.31 ± 0.05)%** | (0.03 ± 0.00)% |
+
+</div>
 
 *Predicted class distribution on SNLI for each Qwen model and prompt format.*
 
@@ -107,6 +144,8 @@ For Base \+ LoRA \+ MLP, we trained the LoRA adapters first, then froze them to 
 
 We evaluated this method on the MultiNLI dataset.
 
+<div class="table-scroll" markdown="1">
+
 | Model | MultiNLI text accuracy | MultiNLI trees accuracy | Trees macro-F1 |
 | ----- | ----: | ----: | ----: |
 | Base | (44.12 ± 0.93)% | (36.96 ± 0.53)% | (28.53 ± 0.44)% |
@@ -114,9 +153,13 @@ We evaluated this method on the MultiNLI dataset.
 | Base \+ LoRA \+ Generation | **(80.88 ± 0.52)%** | (37.11 ± 1.74)% | (26.24 ± 3.71)% |
 | Base \+ LoRA \+ MLP | (80.56 ± 0.79)% | (35.56 ± 1.44)% | (22.32 ± 3.16)% |
 
+</div>
+
 *MultiNLI accuracy on text and parse trees, plus macro-F1 on parse trees.*
 
 On ordinary text, both LoRA-based approaches achieved considerably better results. But when we replaced sentences with their parse trees, **the ranking reversed.** To understand this we looked at the distribution of predicted classes when evaluating on the parse trees.
+
+<div class="table-scroll" markdown="1">
 
 | Model | Entailment | Neutral | Contradiction |
 | ----- | ----: | ----: | ----: |
@@ -125,9 +168,13 @@ On ordinary text, both LoRA-based approaches achieved considerably better result
 | Base \+ LoRA | (3.98 ± 1.83)% | (4.74 ± 2.13)% | **(91.28 ± 3.55)%** |
 | Base \+ LoRA \+ MLP | (2.74 ± 1.47)% | (1.47 ± 1.36)% | **(95.79 ± 2.51)%** |
 
+</div>
+
 *Predicted class distribution for each model on MultiNLI parse trees.*
 
 In the case of LoRA fine tuning, replacing the generative head with an MLP actually made the problem worse. On the other hand, adding an MLP to a base model makes it more balanced. This is just one test, so we reasoned we needed a bit more evaluation to state anything. So we ran the same evaluation across 4 different settings.
+
+<div class="table-scroll" markdown="1">
 
 | Model | Entailment | Neutral | Contradiction |
 | ----- | ----: | ----: | ----: |
@@ -135,6 +182,8 @@ In the case of LoRA fine tuning, replacing the generative head with an MLP actua
 | Base \+ MLP | **(36.02 ± 5.44)%** | (35.74 ± 2.93)% | (28.23 ± 7.06)% |
 | Base \+ LoRA | (27.30 ± 16.00)% | (24.56 ± 13.48)% | **(48.14 ± 28.79)%** |
 | Base \+ LoRA \+ MLP | (27.22 ± 16.82)% | (23.71 ± 15.15)% | **(49.07 ± 31.17)%** |
+
+</div>
 
 *Average predicted class distribution across all four evaluation settings, weighted equally.*
 
