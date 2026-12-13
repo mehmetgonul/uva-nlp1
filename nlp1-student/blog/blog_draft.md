@@ -1,4 +1,4 @@
-<span style="float: left; font: bold 5.5em/0.8 Georgia, serif; margin: 0.06em 0.08em 0 0;">H</span>ave you ever wondered what **a woman that is sitting on a bench looking at her phone** has to do with **a boy that eats chips**? We also haven't. But it turns out you get different answers depending who you ask. An LSTM is certainted that it is the woman who gave the chips to the boys (entailment), Qwen argues that the boys can't possibly be eating chips because the bench is occupied by the woman (contradiction), and the truth is they have nothing to do with one another (neutral). We experimented with different architectures and prompts to see which model can finally get this classification right.
+<span style="float: left; font: bold 5.5em/0.8 Georgia, serif; margin: 0.06em 0.08em 0 0;">H</span>ave you ever wondered what **a woman that is sitting on a bench looking at her phone** has to do with **a boy that eats chips**? We also haven't. But it turns out you get different answers depending on who you ask. An LSTM is certain that it is the woman who gave the chips to the boy (entailment), Qwen argues that the boy can't possibly be eating chips because the bench is occupied by the woman (contradiction), and the truth is they have nothing to do with one another (neutral). We experimented with different architectures and prompts to see which model can finally get this classification right.
 
 
 ## Datasets
@@ -6,7 +6,7 @@ For our experiments we decided to use the Stanford Natural Language Inference (S
 In addition to the SNLI dataset we later looked at performance on out of distribution data using paraphrasing and the Multi-Genre Natural Language Inference (MultiNLI) dataset (Williams et al., 2018).
 
 ### SNLI
-The SNLI dataset contains around 570,000 examples we could use for our natural language inference task. The structure of the dataset is simple, it consists of pairs of statements, one called the premise and one called the hypothesis. These pairs also come with manually assigned labels based on their relationship as shown in the table below: 
+The SNLI dataset contains around 570,000 examples we could use for our natural language inference task. The structure of the dataset is simple: it consists of pairs of statements, one called the premise and one called the hypothesis. These pairs also come with manually assigned labels based on their relationship as shown in the table below: 
 
 | Premise | Hypothesis | Label |
 | ----- | ----- | ----- |
@@ -15,21 +15,21 @@ The SNLI dataset contains around 570,000 examples we could use for our natural l
 | Children smiling and waving at camera | The kids are frowning| Contradiction |
 
 A premise entails a hypothesis when a person reading the premise would typically conclude that the hypothesis is true. 
-A contradiction is the exact opposite, the hypothesis would be interpreted as untrue. The neutral lable is used as a result of lack of information to make a conclusion.
+A contradiction is the exact opposite: the hypothesis would be interpreted as untrue. The neutral label is used when there is not enough information to draw a conclusion.
 
 ---
 
-In addition to see if the models generalize well to different datasets we used the DIPPER paraphraser to rewrite parts of the SNLI dataset. 
-Per fold a raondom 10% of pairs had only the premis paraphrased, and another 10% had only the hypothesis paraphrased.
+In addition, to see whether the models generalize well to different datasets we used the DIPPER paraphraser to rewrite parts of the SNLI dataset. 
+In each fold, a random 10% of pairs had only the premise paraphrased, and another 10% had only the hypothesis paraphrased.
 
 ### MultiNLI 
-The corpus is composed of 433,000 sentence pairs and is modeled on the SNLI datset.
+The corpus is composed of 433,000 sentence pairs and is modeled on the SNLI dataset.
 It differs in that it covers a range of genres of spoken and written text, and supports a cross-genre generalization evaluation.
-The appeal of this dataset therefore was that the format was the same, the content was from different domains.
+The appeal of this dataset therefore was that the format was the same, but the content came from different domains.
 
 --- 
 
-Each sentence pair in the MultiNLI dataset also comes with an alternative representaion - automatically generated parse tress. The parse trees add information about the syntax of the sentence, and are meant as input for tree structured models.
+Each sentence pair in the MultiNLI dataset also comes with an alternative representation - automatically generated parse trees. The parse trees add information about the syntax of the sentence, and are meant as input for tree structured models.
 
 > **Premise example**  
 > `Fun for adults and children.`
@@ -42,11 +42,11 @@ Each sentence pair in the MultiNLI dataset also comes with an alternative repres
 
 ## LSTM
 ![LSTM Variants Tested](resources/lstm_comparison.png)
-For the LSTM (Hochreiter & Schmidhuber, 1997) example we focused on three models. Other than the base LSTM we also trained a bidirectional LSTM and a new variant we wanted to experiment with. The bidirectional LSTM (biLSTM) (Graves & Schmidhuber, 2005) works as given in the figure above. Two different LSTMs start reading the sequence where one starts from the beginning and the other starts from the end. After the sequence is processed in both ways, the final hidden states produced by both LSTMs are concatenated. This is expected to give a richer representation as when LSTMs are processing sequences, they can forget eariler information. By going both ways, both the information about both the start and the end can be preserved. Therefore it can be expected for the bidirectional LSTM to perform better.
+For the LSTM (Hochreiter & Schmidhuber, 1997) experiments we focused on three models. Other than the base LSTM we also trained a bidirectional LSTM and a new variant we wanted to experiment with. The bidirectional LSTM (biLSTM) (Graves & Schmidhuber, 2005) works as given in the figure above. Two different LSTMs start reading the sequence where one starts from the beginning and the other starts from the end. After the sequence is processed in both ways, the final hidden states produced by both LSTMs are concatenated. This is expected to give a richer representation: when processing long sequences, LSTMs can forget earlier information. By going both ways, the information about both the start and the end can be preserved. Therefore it can be expected for the bidirectional LSTM to perform better.
 
-The other LSTM variation combines two different ideas. First is that LSTMs can spontaneously develop meta-learning capabilities (Hochreiter et al., 2001; J. X. Wang et al., 2018). In other words they can to learn to learn. The intuitive explanation for this is that as LSTMs are recurrent, as they are updating the hidden states they also learn how to better update the hidden states. The second design choice is motivated from the finding that passing the same sequence twice to large linear recurrent models improved performance (Arora et al., 2024). In this setup models first processed the sequence and in the second time they knew what part to focus and preserve in the hidden state. In the diagram is addressed as JRT (Just Read Twice) inspired from the original paper.
+The other LSTM variation combines two different ideas. First is that LSTMs can spontaneously develop meta-learning capabilities (Hochreiter et al., 2001; J. X. Wang et al., 2018). In other words they can learn to learn. The intuitive explanation for this is that, because LSTMs are recurrent, while updating the hidden states they also learn how to update them better. The second design choice is motivated by the finding that passing the same sequence twice to large linear recurrent models improved performance (Arora et al., 2024). In this setup, models first processed the sequence, and on the second pass they knew what to focus on and preserve in the hidden state. In the diagram, this variant is labelled JRT (Just Read Twice), inspired by the original paper.
 
-To make this applicable to our setup we had to train the model with two passes over the sequence as our model is not trained to length generalize. Combining these two intuitions, we took the initial setup of the LSTM and instead had sequences be processed twice. The hypothesis on this was for LSTMs to also do meta learning and generalize to OOD domains better. The results contradicted this hypothesis and we saw worse performance. We currently do not have a further explanation on why that may be. The biLSTM variant it is possible to improve the models performance by modifying the training recepie. Our biLSTM results are consistent with (Chen et al., 2018) where they saw an improvement in performance in SNLI from LSTM. However, in Tay et al. (2018) it was seen that biLSTM performed worse on MultiNLI where we saw the opposite. This was also within their architectural framework, so the differences in model settings can also take an affect.
+To make this applicable to our setup we had to train the model with two passes over the sequence as our model is not trained to length generalize. Combining these two intuitions, we took the initial setup of the LSTM and instead had sequences be processed twice. The hypothesis on this was for LSTMs to also do meta-learning and generalize to OOD domains better. The results contradicted this hypothesis and we saw worse performance. We currently do not have a further explanation on why that may be. For the biLSTM variant, it is possible to improve the model's performance by modifying the training recipe. Our biLSTM results are consistent with (Chen et al., 2018) where they saw an improvement in performance in SNLI from LSTM. However, in Tay et al. (2018) it was seen that biLSTM performed worse on MultiNLI where we saw the opposite. This was also within their architectural framework, so the differences in model settings can also take an affect.
 
 | Model | SNLI cross-validation accuracy | MultiNLI text accuracy | MultiNLI parses accuracy |
 |---|---:|---:|---:|
@@ -59,11 +59,11 @@ To make this applicable to our setup we had to train the model with two passes o
 
 ### More training is not always better, or is it?
 
-For the next experiment we used a bigger, LLM style model. Our choice landed on the Qwen family (Qwen Team, 2024), which features decoder-only Transformer-based language models that use causal self-attention. We choose the Qwen2.5 0.5b variant, as it does not require that much compute to fine tune when using the LoRA technique (Hu et al., 2022). We choose LoRA because it is computationally cheaper than full fine tuning, while still providing a significant change in model behaviour.
+For the next experiment we used a bigger, LLM-style model. Our choice landed on the Qwen family (Qwen Team, 2024), which features decoder-only Transformer-based language models that use causal self-attention. We chose the Qwen2.5 0.5b variant, as it does not require that much compute to fine-tune when using the LoRA technique (Hu et al., 2022). We chose LoRA because it is computationally cheaper than full fine tuning, while still providing a significant change in model behaviour.
 
 ![LoRA](resources/lora_attention.png)
 
-Qwen2.5 0.5b comes in two variants Base and Instruct. The ​​Instruct variant is the Base variant post-trained to act like a chat bot and understand intent better. Our first assumption was that we should go with the Instruct variant, since it trained longer and understands intent. *It must be better for our task, right...? right?* **Well it was not.** And the truth was slightly more complicated. We evaluated three prompt combinations. Qwen-Base with a prompt tuned for completion task (completion), and the Instruct variant with both completion and chat tuned prompt (chat).
+Qwen2.5 0.5b comes in two variants: Base and Instruct. The Instruct variant is the Base variant post-trained to act like a chat bot and understand intent better. Our first assumption was that we should go with the Instruct variant, since it was trained longer and understands intent. *It must be better for our task, right...? right?* **Well it was not.** And the truth was slightly more complicated. We evaluated three prompt combinations: Qwen-Base with a prompt tuned for completion (completion), and the Instruct variant with both the completion prompt and a chat-tuned prompt (chat).
 
 | Model | Zero-shot accuracy | Macro-F1 |
 | ----- | ----: | ----: |
@@ -73,13 +73,13 @@ Qwen2.5 0.5b comes in two variants Base and Instruct. The ​​Instruct variant
 
 *Zero-shot accuracy and macro-F1 on SNLI for each Qwen model and prompt format.*
 
-As expected Qwen-Instruct performed better when the prompt was tuned for chatting, but the question remained. **Why does the model perform worse after more training than it did at an earlier checkpoint?** One explanation is that the task itself. We give the model the premise and hypothesis and an unfinished answer, a format also used in multiple-choice evaluations (X. Wang et al., 2024).
+As expected Qwen-Instruct performed better when the prompt was tuned for chatting, but the question remained. **Why does the model perform worse after more training than it did at an earlier checkpoint?** One explanation is the task itself. We give the model the premise and hypothesis and an unfinished answer, a format also used in multiple-choice evaluations (X. Wang et al., 2024).
 
 **Premise:** A man is playing a guitar.  
 **Hypothesis:** A person is playing an instrument.  
 **Answer:**
 
-This pattern is closer to an autoregressive objective, than to what one might expect in post-training for the Instruct variant. And this might be the answer to why Base performed better, but digging deeper we find another interesting result. We looked at the distribution of predicted classes for the SNLI dataset.
+This pattern is closer to an autoregressive objective than to what one might expect in post-training for the Instruct variant. And this might be the answer to why Base performed better, but digging deeper we find another interesting result. We looked at the distribution of predicted classes for the SNLI dataset.
 
 | Model | Entailment | Neutral | Contradiction |
 | ----- | ----: | ----: | ----: |
@@ -89,13 +89,13 @@ This pattern is closer to an autoregressive objective, than to what one might ex
 
 *Predicted class distribution on SNLI for each Qwen model and prompt format.*
 
-Depending on the prompt the class that the model favoured the most changed significantly. To us it was very interesting to see that the prompt played such an important role, consistent with earlier findings on prompt sensitivity (Sclar et al., 2024). Even among the same model family the Instruct variant with the same prompt as the base model completely changed its favourite class. This shows just how important prompt turning is.
+Depending on the prompt the class that the model favoured the most changed significantly. To us it was very interesting to see that the prompt played such an important role, consistent with earlier findings on prompt sensitivity (Sclar et al., 2024). Even within the same model family the Instruct variant with the same prompt as the base model completely changed its favourite class. This shows just how important prompt tuning is.
 
 It is possible that we got better performance with Qwen-Base because for this specific model we wrote a better prompt, completely by chance. These results pose an interesting question. **How far can we push the prompt optimization?** Could a well prompt-optimized Qwen-Base and Qwen-Instruct outperform our current best performing Qwen-Base-LoRA?
 
 ### Is the model unable to speak?
 
-During our experiments we observed that the model heavily favoured one of the output classes. We asked a simple question, *does the model's residual stream of the last token provide more information than what the LM head tells us?* To answer this, we replaced the last layer of the model with an MLP to classify the residual stream of the last token into the three classes we were interested in. The resulting change in architecture can be illustrated as follows:
+During our experiments we observed that the model heavily favoured one of the output classes. We asked a simple question: *does the model's residual stream of the last token provide more information than what the LM head tells us?* To answer this, we replaced the last layer of the model with an MLP to classify the residual stream of the last token into the three classes we were interested in. The resulting change in architecture can be illustrated as follows:
 
 Original approach:  
 `Input → Qwen → LM Head → Vocabulary → A / B / C`
@@ -116,7 +116,7 @@ We evaluated this method on the MultiNLI dataset.
 
 *MultiNLI accuracy on text and parse trees, plus macro-F1 on parse trees.*
 
-On ordinary text, both LoRA-based approaches achieved considerably better results. But when we replaced sentences with their parse trees, **the ranking reversed.** To understand this we looked at the distribution of predicted classes, when evaluating on the parse trees.
+On ordinary text, both LoRA-based approaches achieved considerably better results. But when we replaced sentences with their parse trees, **the ranking reversed.** To understand this we looked at the distribution of predicted classes when evaluating on the parse trees.
 
 | Model | Entailment | Neutral | Contradiction |
 | ----- | ----: | ----: | ----: |
@@ -127,7 +127,7 @@ On ordinary text, both LoRA-based approaches achieved considerably better result
 
 *Predicted class distribution for each model on MultiNLI parse trees.*
 
-In the case of LoRA fine tuning, replacing the generative head with an MLP actually made the problem worse. On the other hand, adding an MLP to a base model makes it more balanced. This is just one test, we reasoned we needed a bit more evaluation to state anything. So we run the same evaluation across 4 different settings.
+In the case of LoRA fine tuning, replacing the generative head with an MLP actually made the problem worse. On the other hand, adding an MLP to a base model makes it more balanced. This is just one test, so we reasoned we needed a bit more evaluation to state anything. So we ran the same evaluation across 4 different settings.
 
 | Model | Entailment | Neutral | Contradiction |
 | ----- | ----: | ----: | ----: |
@@ -138,15 +138,15 @@ In the case of LoRA fine tuning, replacing the generative head with an MLP actua
 
 *Average predicted class distribution across all four evaluation settings, weighted equally.*
 
-These tests gave us more context and pointed us at the conclusion. **We suspect that any form of additional fine-tuning of the model is what solves the imbalance problem.** From the table one can see that the difference in class balance for LoRA before and after adding the MLP layer is negligible, almost zero. On the other hand the MLP layer to the base model already improved the imbalance problem. This can suggest that, for the sake of class imbalance, the mechanism of fine tuning doesn't matter, as long as we do some kind of fine tuning the balance will stay in check.
+These tests gave us more context and pointed us at the conclusion. **We suspect that any form of additional fine-tuning of the model is what solves the imbalance problem.** From the table one can see that the difference in class balance for LoRA before and after adding the MLP layer is negligible, almost zero. On the other hand, adding the MLP layer to the base model already improved the imbalance problem. This suggests that, for the sake of class imbalance, the mechanism of fine-tuning doesn't matter: as long as we do some kind of fine-tuning, the balance will stay in check.
 
 ## Conclusion
 
-In this blog post we focused on the two of the model families we explored throghout the course. While the BiLSTM was successful, the same cannot be said for the just read twice variant. The latter warrants further research. Moreover we saw a significant increase in the performance when using a transformers-based pretrained langauge model. We saw that prompt selection is important, and the model that was trained for longer might not always get the best performance. It also turned out that MLP is not as impactful as we thought, because LoRA can achieve the same class balance. **Key takeaway?** Search for better prompts before starting fine tuning.
+In this blog post we focused on two of the model families we explored throughout the course. While the BiLSTM was successful, the same cannot be said for the just read twice variant. The latter warrants further research. Moreover we saw a significant increase in the performance when using a transformer-based pretrained language model. We saw that prompt selection is important, and the model that was trained for longer might not always get the best performance. It also turned out that the MLP head is not as impactful as we thought, because LoRA can achieve the same class balance. **Key takeaway?** Search for better prompts before starting fine tuning.
 
 ## AI Disclosure
 
-Throughout the course, we used AI for assistance in code writing and bug fixes. In this blog post, it is used for grammar fixes and help in the tikz plot code. The AI tools are not used for any of the intellectual contribution.
+Throughout the course, we used AI for assistance in code writing and bug fixes. In this blog post, AI was used for grammar fixes and help with the TikZ plot code. The AI tools were not used for any intellectual contribution.
 
 ## References
 
