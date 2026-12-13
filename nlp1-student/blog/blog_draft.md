@@ -64,6 +64,8 @@ To make this applicable to our setup we had to train the model with two passes o
 
 For the next experiment we used a bigger, LLM style model. Our choice landed on the Qwen family (Qwen Team, 2024), which features decoder-only Transformer-based language models that use causal self-attention. We choose the Qwen2.5 0.5b variant, as it does not require that much compute to fine tune when using the LoRA technique (Hu et al., 2022). We choose LoRA because it is computationally cheaper than full fine tuning, while still providing a significant change in model behaviour.
 
+![LoRA](resources/lora_attention.png)
+
 Qwen2.5 0.5b comes in two variants Base and Instruct. For context, the ​​Instruct variant is the Base variant that is post-trained to act like a chat bot and understand intent better. Our first assumption was that we should go with the Instruct variant. Obviously it trained for longer and understands intent. *It must be better for our task, right...? right?* **Well it was not.** And the truth was slightly more complicated. We evaluated three prompt combinations. Qwen-Base with a prompt tuned for completion task (completion), and the Instruct variant with both completion and chat tuned prompt (chat).
 
 | Model | Zero-shot accuracy | Macro-F1 |
