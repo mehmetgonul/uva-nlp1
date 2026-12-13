@@ -1,5 +1,5 @@
 ## HOOK
-If two statements were put infront where in one it was told that prople are on bikes and in the other people were sleeping, one can easily detect the contradiction there. This is not as easy for the neural langauge models. In this blog post we attempt to understand the results we got from these models and explore how we can improve the performance.
+If two statements were put infront where in one it was told that prople are on bikes and in the other people were sleeping, one can easily detect the contradiction there. This is not as easy for the neural langauge models. Why might that be? In this blog post we attempt to understand the results we got from these models and explore how we can improve the performance.
 
 
 ## Dataset
