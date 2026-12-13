@@ -1,5 +1,4 @@
-## HOOK
-Have you ever wondered what **a woman that is sitting on a bench looking at her phone** has to do with **a boy that eats chips**? We also haven't. But it turns out you get different answers depending who you ask. An LSTM is certainted that it is the woman who gave the chips to the boys (entailment), Qwen argues that the boys can't possibly be eating chips because the bench is occupied by the woman (contradiction), and the truth is they have nothing to do with one another (neutral). We experimented with different architectures and prompts to see which model can finally get this classification right.
+<span style="float: left; font: bold 5.5em/0.8 Georgia, serif; margin: 0.06em 0.08em 0 0;">H</span>ave you ever wondered what **a woman that is sitting on a bench looking at her phone** has to do with **a boy that eats chips**? We also haven't. But it turns out you get different answers depending who you ask. An LSTM is certainted that it is the woman who gave the chips to the boys (entailment), Qwen argues that the boys can't possibly be eating chips because the bench is occupied by the woman (contradiction), and the truth is they have nothing to do with one another (neutral). We experimented with different architectures and prompts to see which model can finally get this classification right.
 
 
 ## Datasets
