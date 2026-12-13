@@ -23,104 +23,86 @@ To make this applicable to our setup we had to train the model with two passes o
 
 ## Attention, Qwen and LoRA
 
-## More training is not always better, or is it?
+### More training is not always better, or is it?
 
-Our first assumption with the Qwen model was that we should go with the Instruct variant. Obviously it's trained for longer and understands intent much better. *It must be better for our task, right...? right?*
+For the next experiment we used a bigger, LLM style model. Our choice landed on the [Qwen family](https://arxiv.org/abs/2412.15115), which features decoder-only Transformer-based language models that use causal self-attention. We choose the Qwen2.5 0.5b variant, as it does not require that much compute to fine tune when using the [LoRA technique](https://arxiv.org/abs/2106.09685). We choose LoRA because it is computationally cheaper than full fine tuning, while still providing a significant change in model behaviour.
 
-**Well it was not.** And the truth was slightly more complicated.
-
-We evaluated three variants. Qwen-Base with a prompt tuned for completion task, and the Instruct variant with both completion and chat tuned prompt.
+Qwen2.5 0.5b comes in two variants Base and Instruct. For context, the ​​Instruct variant is the Base variant that is post-trained to act like a chat bot and understand intent better. Our first assumption was that we should go with the Instruct variant. Obviously it trained for longer and understands intent. It must be better for our task, right...? right? Well it was not. And the truth was slightly more complicated. We evaluated three prompt combinations. Qwen-Base with a prompt tuned for completion task (completion), and the Instruct variant with both completion and chat tuned prompt (chat).
 
 | Model | Zero-shot accuracy | Macro-F1 |
 | ----- | ----: | ----: |
-| Qwen Base (completion) | **53.83%** | **43.94%** |
-| Qwen Instruct (chat) | 44.50% | 36.55% |
-| Qwen Instruct (completion) | 39.74% | 29.19% |
+| Qwen Base (completion) | **(53.83 ± 0.09)%** | **(43.94 ± 0.09)%** |
+| Qwen Instruct (chat) | (44.50 ± 0.08)% | (36.55 ± 0.11)% |
+| Qwen Instruct (completion) | (39.74 ± 0.11)% | (29.19 ± 0.09)% |
 
-As expected Qwen-Instruct performed better when the prompt was tuned for chatting, but the interesting part remained.
+*Zero-shot accuracy and macro-F1 on SNLI for each Qwen model and prompt format.*
 
-### Why is the model that's trained for longer worse than its earlier checkpoint?
+As expected Qwen-Instruct performed better when the prompt was tuned for chatting, but the question remained. Why does the model perform worse after more training than it did at an earlier checkpoint? One explanation is that the task itself. We give the model the premise and hypothesis and [an unfinished answer](https://aclanthology.org/2024.findings-acl.441/).
 
-One explanation is that the task itself restricts the model to answering with one token only. We give the model the premise and hypothesis and an unfinished answer.
+*Premise: A man is playing a guitar.*  
+*Hypothesis: A person is playing an instrument.*  
+*Answer:*
 
-> **Premise:** A man is playing a guitar.
->
-> **Hypothesis:** A person is playing an instrument.
->
-> **Answer:**
-
-This pattern is closer to an autoregressive objective, than to what one might expect in the post-training part for the Instruct variant. And this might be the answer to why Base performed better, but digging deeper we find another interesting result.
+This pattern is closer to an autoregressive objective, than to what one might expect in the post-training for the Instruct variant. And this might be the answer to why Base performed better, but digging deeper we find another interesting result. We looked at the distribution of predicted classes for the SNLI dataset.
 
 | Model | Entailment | Neutral | Contradiction |
 | ----- | ----: | ----: | ----: |
-| Qwen Base (completion) | **71.0%** | 0.4% | 28.6% |
-| Qwen Instruct (chat) | **79.3%** | 3.4% | 17.3% |
-| Qwen Instruct (completion) | 14.7% | **85.3%** | 0.0% |
+| Qwen Base (completion) | (70.98 ± 0.16)% | (0.39 ± 0.02)% | (28.63 ± 0.16)% |
+| Qwen Instruct (chat) | (79.29 ± 0.06)% | (3.42 ± 0.06)% | (17.29 ± 0.11)% |
+| Qwen Instruct (completion) | (14.66 ± 0.05)% | (85.31 ± 0.05)% | (0.03 ± 0.00)% |
 
-Depending on the prompt the class that the model favoured the most changed significantly. To us it was very interesting to see that the prompt played such an important role.
+*Predicted class distribution on SNLI for each Qwen model and prompt format.*
 
-Even among the same model family the Instruct variant with the same prompt as the base model completely changed its favourite class. This shows just how important prompt turning is.
+Depending on the prompt the class that the model favoured the most changed significantly. To us it was very interesting to see that [the prompt played such an important role](https://arxiv.org/abs/2310.11324). Even among the same model family the Instruct variant with the same prompt as the base model completely changed its favourite class. This shows just how important prompt turning is.
 
-It is totally possible that we got better performance with Qwen-Base because for this specific model we wrote a better prompt, completely by chance.
+It is possible that we got better performance with Qwen-Base because for this specific model we wrote a better prompt, completely by chance. These results pose an interesting question. How far can we push the prompt optimization? Could a well prompt-optimized Qwen-Base and Qwen-Instruct outperform our current best performing Qwen-Base-LoRA?
 
-I would even argue that for such a simple task we could get both Qwen-Base and Qwen-Instruct to outperform our current best performing Qwen-Base-LoRA if we optimized the prompts further.
+### Is the model unable to speak?
 
-> **The takeaway?** Search for better prompts before starting fine tuning.
+During our experiments we observed that the model heavily favoured one of the output classes. We asked a simple question, does the model's residual stream of the last token provide more information than what the LM head tells us? To answer this, we replaced the last layer of the model with an MLP to classify the residual stream of the last token into the three classes we were interested in. The resulting change in architecture can be illustrated as follows:
 
-## Is the model unable to speak?
+Original approach:  
+Input → Qwen → LM Head → Vocabulary → A / B / C
 
-![LoRA attention mechanism](resources/lora_attention.png)
+Modified approach:  
+Input → Qwen → MLP → Three class logits
 
-During the experiments we observed that the model heavily favoured one of the output classes. We wanted to ask a simple question, *does the model hidden representation provide more information than what the LM heads tell us?*
+For Base \+ LoRA \+ MLP, we trained the LoRA adapters first, then froze them to train only the MLP.
 
-To answer this, we replaced the last layer of the model with an MLP to classify the hidden state into the three distributive classes we were interested in. We basically went from
-
-`Input → Qwen → LM Head → Vocabulary → A / B / C`
-
-*to*
-
-`Input → Qwen → MLP → Three class logits`
-
-We evaluated this method on another dataset called MultiNLI. It was based on the original SNLI we've used so no class adaptation was needed.
-
-The interesting part was that MultiNLI provided a parsed representation, called trees, of both premise and hypothesis giving us a great out of distribution test.
+We evaluated this method on the MultiNLI dataset.
 
 | Model | MultiNLI text accuracy | MultiNLI trees accuracy | Trees macro-F1 |
 | ----- | ----: | ----: | ----: |
-| Base | 44.12% | 36.96% | 28.53% |
-| Base \+ MLP | 74.11% | **40.53%** | **38.98%** |
-| Base \+ LoRA \+ Generation | **80.88%** | 37.11% | 26.24% |
-| Base \+ LoRA \+ MLP | 80.56% | 35.56% | 22.32% |
+| Base | (44.12 ± 0.93)% | (36.96 ± 0.53)% | (28.53 ± 0.44)% |
+| Base \+ MLP | (74.11 ± 0.66)% | **(40.53 ± 0.98)%** | **(38.98 ± 0.99)%** |
+| Base \+ LoRA \+ Generation | **(80.88 ± 0.52)%** | (37.11 ± 1.74)% | (26.24 ± 3.71)% |
+| Base \+ LoRA \+ MLP | (80.56 ± 0.79)% | (35.56 ± 1.44)% | (22.32 ± 3.16)% |
 
-On ordinary text, both LoRA-based approaches achieved considerably better results. But when we replaced sentences with their parse trees, **the ranking reversed.**
+*MultiNLI accuracy on text and parse trees, plus macro-F1 on parse trees.*
 
-Looking at the distribution of predicted classes, for the trees test, gives us a clue as to why.
-
-| Model | Entailment | Neutral | Contradiction |
-| ----- | ----: | ----: | ----: |
-| Base | 24.5% | 0.0% | **75.5%** |
-| Base \+ MLP | **42.5%** | 39.5% | 18.0% |
-| Base \+ LoRA | 4.0% | 4.7% | **91.3%** |
-| Base \+ LoRA \+ MLP | 2.7% | 1.5% | **95.8%** |
-
-In the case of LoRA fine tuning, replacing the generative head with an MLP actually made the problem worse. On the other hand, adding an MLP to a base model makes it more balanced.
-
-This is just one test, we reasoned we needed a bit more evaluation to state anything. So we run the same evaluation across 4 different settings.
+On ordinary text, both LoRA-based approaches achieved considerably better results. But when we replaced sentences with their parse trees, the ranking reversed. To understand this we looked at the distribution of predicted classes, when evaluating on the parse trees.
 
 | Model | Entailment | Neutral | Contradiction |
 | ----- | ----: | ----: | ----: |
-| Base | **60.7%** | 0.4% | 38.9% |
-| Base \+ MLP | **36.0%** | 35.7% | 28.2% |
-| Base \+ LoRA | 27.3% | 24.6% | **48.1%** |
-| Base \+ LoRA \+ MLP | 27.2% | 23.7% | **49.1%** |
+| Base | (24.47 ± 0.92)% | (0.01 ± 0.02)% | **(75.52 ± 0.93)%** |
+| Base \+ MLP | (42.51 ± 12.40)% | (39.47 ± 10.51)% | (18.02 ± 3.52)% |
+| Base \+ LoRA | (3.98 ± 1.83)% | (4.74 ± 2.13)% | **(91.28 ± 3.55)%** |
+| Base \+ LoRA \+ MLP | (2.74 ± 1.47)% | (1.47 ± 1.36)% | **(95.79 ± 2.51)%** |
+
+*Predicted class distribution for each model on MultiNLI parse trees.*
+
+In the case of LoRA fine tuning, replacing the generative head with an MLP actually made the problem worse. On the other hand, adding an MLP to a base model makes it more balanced. This is just one test, we reasoned we needed a bit more evaluation to state anything. So we run the same evaluation across 4 different settings.
+
+| Model | Entailment | Neutral | Contradiction |
+| ----- | ----: | ----: | ----: |
+| Base | (60.69 ± 24.61)% | (0.36 ± 0.31)% | (38.95 ± 24.88)% |
+| Base \+ MLP | (36.02 ± 5.44)% | (35.74 ± 2.93)% | (28.23 ± 7.06)% |
+| Base \+ LoRA | (27.30 ± 16.00)% | (24.56 ± 13.48)% | (48.14 ± 28.79)% |
+| Base \+ LoRA \+ MLP | (27.22 ± 16.82)% | (23.71 ± 15.15)% | (49.07 ± 31.17)% |
 
 *Average predicted class distribution across all four evaluation settings, weighted equally.*
 
-These tests gave us more context and pointed us at the conclusion. **We suspect that any form of additional fine-tuning of the model is what solves the imbalance problem.**
-
-From the table one can see that the difference in class balance for LoRA before and after adding the MLP layer is negligible, almost zero. On the other hand the MLP layer to the base model already improved the imbalance problem.
-
-This can suggest that, for the sake of class imbalance, the mechanism of fine tuning doesn't matter, as long as we do some kind of fine tuning the balance will stay in check.
+These tests gave us more context and pointed us at the conclusion. We suspect that any form of additional fine-tuning of the model is what solves the imbalance problem. From the table one can see that the difference in class balance for LoRA before and after adding the MLP layer is negligible, almost zero. On the other hand the MLP layer to the base model already improved the imbalance problem. This can suggest that, for the sake of class imbalance, the mechanism of fine tuning doesn't matter, as long as we do some kind of fine tuning the balance will stay in check.
 
 ## Discussion and Conclusion
 
