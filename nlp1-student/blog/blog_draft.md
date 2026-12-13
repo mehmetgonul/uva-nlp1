@@ -1,4 +1,6 @@
 ## HOOK
+If two statements were put infront where in one it was told that prople are on bikes and in the other people were sleeping, one can easily detect the contradiction there. This is not as easy for the neural langauge models. In this blog post we attempt to understand the results we got from these models and explore how we can improve the performance.
+
 
 ## Dataset
 For our experiments we decided to use the Stanford Natural Language Inference Dataset[1] (SNLI), which contains around 570.000 examples we could train on. The structure of the dataset is simple, it consists of pairs of statements, one callejd the premise and one called the hypothesis. These pairs also come with manually assigned labels based on their relationship either entailment, contradiction or neutral. A premise entails a hypothesis when a person reading the premise would typically conclude that the hypothesis is true. For example “a man is playing the guitar” entails “a man is playing an instrument”. A contradiction is the exact opposite, the hypothesis would be interpreted as untrue, and neutral is the result of lack of information. For example “a man is playing the guitar” and “the sun is shining” are statements that can be true or false independent of each other, therefore their relationship is neutral.
@@ -6,11 +8,17 @@ For our experiments we decided to use the Stanford Natural Language Inference Da
 
 ## LSTM
 ![LSTM Variants Tested](resources/lstm_comparison.png)
-For the LSTM example we focused on three models. Other than the base LSTM we also trained a bidirectional LSTM and a new variant we wanted to experiment with. The bidirectional LSTM (biLSTM) works as given in the figure above. Two different LSTMs start reading the sequence where one starts from the beginning and the other starts from the end. After the sequence is processed in both ways, the final hidden states produced by both LSTMs are concatenated. This is expected to give a richer representation as when LSTMs are processing sequences, they carry and update a hidden state which can forget the earlier information. Therefore it can be expected for the bidirectional LSTM to perform better.
+For the LSTM example we focused on three models. Other than the base LSTM we also trained a bidirectional LSTM and a new variant we wanted to experiment with. The bidirectional LSTM (biLSTM) works as given in the figure above. Two different LSTMs start reading the sequence where one starts from the beginning and the other starts from the end. After the sequence is processed in both ways, the final hidden states produced by both LSTMs are concatenated. This is expected to give a richer representation as when LSTMs are processing sequences, they can forget eariler information. By going both ways, both the information about both the start and the end can be preserved. Therefore it can be expected for the bidirectional LSTM to perform better.
 
-The other LSTM variation combines two different ideas. First is that LSTMs can spontaneously develop meta-learning capabilities. In other words they can to learn to learn. The intuitive explanation for this is that as LSTMs are recurrent, as they are updating the hidden states they also learn how to better update the hidden states. The second design choice is motivated from the observation that passing the same sequence twice to large linear recurrent models improved performance. In this setup models first processed the sequence and in the second time they knew what part to focus and preserve in the hidden state. In the diagram is addressed as JRT (Just Read Twice)
+The other LSTM variation combines two different ideas. First is that LSTMs can spontaneously develop meta-learning capabilities. In other words they can to learn to learn. The intuitive explanation for this is that as LSTMs are recurrent, as they are updating the hidden states they also learn how to better update the hidden states. The second design choice is motivated from the observation that passing the same sequence twice to large linear recurrent models improved performance. In this setup models first processed the sequence and in the second time they knew what part to focus and preserve in the hidden state. In the diagram is addressed as JRT (Just Read Twice).
 
-To make this applicable to our setup we had to train the model with two passes over the sequence as our model is not trained to length generalize. Combining these two intuitions, we took the initial setup of the LSTM and instead had sequences be processed twice. The hypothesis on this was for LSTMs to also to meta learn the setup and generalize to OOD domains better. The results contradicted this hypothesis and we saw worse performance. We currenlty do not have a further explanation on why that may be, but regardless as shown from the biLSTM variant it is possible to improve the models performance by modifying the training recepie.
+To make this applicable to our setup we had to train the model with two passes over the sequence as our model is not trained to length generalize. Combining these two intuitions, we took the initial setup of the LSTM and instead had sequences be processed twice. The hypothesis on this was for LSTMs to also to meta learn the setup and generalize to OOD domains better. The results contradicted this hypothesis and we saw worse performance. We currently do not have a further explanation on why that may be. The biLSTM variant it is possible to improve the models performance by modifying the training recepie. This is consistent with the past results obtained in
+
+| Model | SNLI cross-validation accuracy (%) | MultiNLI text accuracy (%) | MultiNLI parses accuracy (%) |
+|---|---:|---:|---:|
+| LSTM | 76.53 ± 0.20 | 49.12 ± 1.18 | 35.04 ± 1.70 |
+| BiLSTM | 78.10 ± 0.30 | 51.25 ± 0.99 | 35.14 ± 1.92 |
+| JRT LSTM | 72.06 ± 0.19 | 46.84 ± 0.45 | 33.02 ± 1.76 |
 
 
 ## Attention, Qwen and LoRA
@@ -119,4 +127,5 @@ This can suggest that, for the sake of class imbalance, the mechanism of fine tu
 In the blog post we focused on the two of the model families we explored throghout the course. Initially, we explored the LSTMs, where we attempted to make certain changes to arhcitecture or agumented to data to cover the inherent weaknesses. While the BiLSTM was sucessful, the same cannot be said for the just read twice variant. The latter warrants further research. Moreover we saw a significant increase in the performance when using a transformers-based pretrained langauge model. 
 
 ## AI Disclosure
+
 Throughout the course, we used AI for assistance in code writing and bug fixes. In this blog post, it is used for grammer fixes and help in the tikz plot code. The AI tools are not used for any of the intellectual contribution.
