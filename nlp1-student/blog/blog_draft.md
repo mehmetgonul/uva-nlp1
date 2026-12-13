@@ -141,9 +141,9 @@ In the case of LoRA fine tuning, replacing the generative head with an MLP actua
 
 These tests gave us more context and pointed us at the conclusion. **We suspect that any form of additional fine-tuning of the model is what solves the imbalance problem.** From the table one can see that the difference in class balance for LoRA before and after adding the MLP layer is negligible, almost zero. On the other hand the MLP layer to the base model already improved the imbalance problem. This can suggest that, for the sake of class imbalance, the mechanism of fine tuning doesn't matter, as long as we do some kind of fine tuning the balance will stay in check.
 
-## Discussion and Conclusion
+## Conclusion
 
-In the blog post we focused on the two of the model families we explored throghout the course. Initially, we explored the LSTMs, where we attempted to make certain changes to arhcitecture or agumented to data to cover the inherent weaknesses. While the BiLSTM was sucessful, the same cannot be said for the just read twice variant. The latter warrants further research. Moreover we saw a significant increase in the performance when using a transformers-based pretrained langauge model. 
+In the blog post we focused on the two of the model families we explored throghout the course. While the BiLSTM was sucessful, the same cannot be said for the just read twice variant. The latter warrants further research. Moreover we saw a significant increase in the performance when using a transformers-based pretrained langauge model. We saw that prompt selection is important, and the model that was trained for longer might not always get the best performance. It also turned out that MLP is not as impactful as we thought, because LoRA can achieve the same class balance. **Key takeaway?** Search for better prompts before starting fine tuning.
 
 ## AI Disclosure
 
