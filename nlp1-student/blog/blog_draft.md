@@ -6,9 +6,7 @@ For our experiments we decided to use the Stanford Natural Language Inference (S
 In addition to the SNLI dataset we later looked at performance on out of distribution data using paraphrasing and the Multi-Genre Natural Language Inference (MultiNLI) dataset (Williams et al., 2018).
 
 ### SNLI
-The SNLI dataset contains around 570,000 examples we could use for our natural language inference task.  
-The structure of the dataset is simple, it consists of pairs of statements, one called the premise and one called the hypothesis. 
-These pairs also come with manually assigned labels based on their relationship as shown in the table below: 
+The SNLI dataset contains around 570,000 examples we could use for our natural language inference task. The structure of the dataset is simple, it consists of pairs of statements, one called the premise and one called the hypothesis. These pairs also come with manually assigned labels based on their relationship as shown in the table below: 
 
 | Premise | Hypothesis | Label |
 | ----- | ----- | ----- |
