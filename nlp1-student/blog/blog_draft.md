@@ -2,8 +2,45 @@
 If two statements were put infront where in one it was told that prople are on bikes and in the other people were sleeping, one can easily detect the contradiction there. This is not as easy for the neural langauge models. Why might that be? In this blog post we attempt to understand the results we got from these models and explore how we can improve the performance.
 
 
-## Dataset
-For our experiments we decided to use the Stanford Natural Language Inference Dataset[1] (SNLI), which contains around 570.000 examples we could train on. The structure of the dataset is simple, it consists of pairs of statements, one callejd the premise and one called the hypothesis. These pairs also come with manually assigned labels based on their relationship either entailment, contradiction or neutral. A premise entails a hypothesis when a person reading the premise would typically conclude that the hypothesis is true. For example “a man is playing the guitar” entails “a man is playing an instrument”. A contradiction is the exact opposite, the hypothesis would be interpreted as untrue, and neutral is the result of lack of information. For example “a man is playing the guitar” and “the sun is shining” are statements that can be true or false independent of each other, therefore their relationship is neutral.
+## Datasets
+For our experiments we decided to use the Stanford Natural Language Inference dataset[1] (SNLI). 
+In addition to the SNLI dataset we later looked at performance on out of distribution data using paraphrasing and the Multi-Genre Natural Language Inference dataset[2] (MultiNLI).
+
+### SNLI dataset
+The SNLI dataset contains around 570,000 examples we could use for our natural language inference task.  
+The structure of the dataset is simple, it consists of pairs of statements, one called the premise and one called the hypothesis. 
+These pairs also come with manually assigned labels based on their relationship as shown in the table below: 
+
+| Premise | Hypothesis | Label |
+| ----- | ----- | ----- |
+| Children smiling and waving at camera | There are children present | Entailment |
+| Children smiling and waving at camera | They are smiling at their parents | Neutral |
+| Children smiling and waving at camera | The kids are frowning| Contradiction |
+
+A premise entails a hypothesis when a person reading the premise would typically conclude that the hypothesis is true. 
+A contradiction is the exact opposite, the hypothesis would be interpreted as untrue.
+The neutral lable is used as a result of lack of information to make a conclusion
+
+### SNLI paraphrase.
+In order to see if the models generalize well to different datasets we used the DIPPER paraphraser to rewrite parts of the SNLI dataset. 
+Per fold a raondom 10% of pairs had only the premis paraphrased, and another 10% had only the hypothesis paraphrased.
+
+### MultiNLI 
+The corpus is composed of 433,000 sentence pairs and is modeled on the SNLI datset.
+It differs in that it covers a range of genres of spoken and written text, and supports a cross-genre generalization evaluation.
+The appeal of this dataset therefore was that the format was the same, the content was from different domains.
+
+### MultiNLI parse trees
+Each sentence pair in the MultiNLI dataset also comes with an alternative representaion - automatically generated parse tress. 
+The parse trees add information about the syntax of the sentence, and are meant as input for tree structured models.
+
+> **Premise example**  
+> `Fun for adults and children.`
+>
+> **Premise parse tree example**  
+> `(ROOT (S (VP (VB Fun) (PP (IN for) (NP (NNS adults) (CC and) (NNS children)))) (. .)))`
+
+
 
 
 ## LSTM
@@ -110,4 +147,4 @@ In the blog post we focused on the two of the model families we explored throgho
 
 ## AI Disclosure
 
-Throughout the course, we used AI for assistance in code writing and bug fixes. In this blog post, it is used for grammer fixes and help in the tikz plot code. The AI tools are not used for any of the intellectual contribution.
+Throughout the course, we used AI for assistance in code writing and bug fixes. In this blog post, it is used for grammar fixes and help in the tikz plot code. The AI tools are not used for any of the intellectual contribution.
