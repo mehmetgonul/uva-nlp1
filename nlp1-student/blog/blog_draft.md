@@ -66,7 +66,7 @@ For the next experiment we used a bigger, LLM style model. Our choice landed on 
 
 ![LoRA](resources/lora_attention.png)
 
-Qwen2.5 0.5b comes in two variants Base and Instruct. For context, the ​​Instruct variant is the Base variant that is post-trained to act like a chat bot and understand intent better. Our first assumption was that we should go with the Instruct variant. Obviously it trained for longer and understands intent. *It must be better for our task, right...? right?* **Well it was not.** And the truth was slightly more complicated. We evaluated three prompt combinations. Qwen-Base with a prompt tuned for completion task (completion), and the Instruct variant with both completion and chat tuned prompt (chat).
+Qwen2.5 0.5b comes in two variants Base and Instruct. The ​​Instruct variant is the Base variant post-trained to act like a chat bot and understand intent better. Our first assumption was that we should go with the Instruct variant, since it trained longer and understands intent. *It must be better for our task, right...? right?* **Well it was not.** And the truth was slightly more complicated. We evaluated three prompt combinations. Qwen-Base with a prompt tuned for completion task (completion), and the Instruct variant with both completion and chat tuned prompt (chat).
 
 | Model | Zero-shot accuracy | Macro-F1 |
 | ----- | ----: | ----: |
@@ -82,7 +82,7 @@ As expected Qwen-Instruct performed better when the prompt was tuned for chattin
 **Hypothesis:** A person is playing an instrument.  
 **Answer:**
 
-This pattern is closer to an autoregressive objective, than to what one might expect in the post-training for the Instruct variant. And this might be the answer to why Base performed better, but digging deeper we find another interesting result. We looked at the distribution of predicted classes for the SNLI dataset.
+This pattern is closer to an autoregressive objective, than to what one might expect in post-training for the Instruct variant. And this might be the answer to why Base performed better, but digging deeper we find another interesting result. We looked at the distribution of predicted classes for the SNLI dataset.
 
 | Model | Entailment | Neutral | Contradiction |
 | ----- | ----: | ----: | ----: |
@@ -145,7 +145,7 @@ These tests gave us more context and pointed us at the conclusion. **We suspect 
 
 ## Conclusion
 
-In the blog post we focused on the two of the model families we explored throghout the course. While the BiLSTM was sucessful, the same cannot be said for the just read twice variant. The latter warrants further research. Moreover we saw a significant increase in the performance when using a transformers-based pretrained langauge model. We saw that prompt selection is important, and the model that was trained for longer might not always get the best performance. It also turned out that MLP is not as impactful as we thought, because LoRA can achieve the same class balance. **Key takeaway?** Search for better prompts before starting fine tuning.
+In this blog post we focused on the two of the model families we explored throghout the course. While the BiLSTM was successful, the same cannot be said for the just read twice variant. The latter warrants further research. Moreover we saw a significant increase in the performance when using a transformers-based pretrained langauge model. We saw that prompt selection is important, and the model that was trained for longer might not always get the best performance. It also turned out that MLP is not as impactful as we thought, because LoRA can achieve the same class balance. **Key takeaway?** Search for better prompts before starting fine tuning.
 
 ## AI Disclosure
 
