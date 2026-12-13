@@ -3,8 +3,8 @@ Have you ever wondered what **a woman that is sitting on a bench looking at her 
 
 
 ## Datasets
-For our experiments we decided to use the Stanford Natural Language Inference dataset[1] (SNLI). 
-In addition to the SNLI dataset we later looked at performance on out of distribution data using paraphrasing and the Multi-Genre Natural Language Inference dataset[2] (MultiNLI).
+For our experiments we decided to use the Stanford Natural Language Inference (SNLI) dataset (Bowman et al., 2015).
+In addition to the SNLI dataset we later looked at performance on out of distribution data using paraphrasing and the Multi-Genre Natural Language Inference (MultiNLI) dataset (Williams et al., 2018).
 
 ### SNLI
 The SNLI dataset contains around 570,000 examples we could use for our natural language inference task.  
@@ -62,7 +62,7 @@ To make this applicable to our setup we had to train the model with two passes o
 
 ### More training is not always better, or is it?
 
-For the next experiment we used a bigger, LLM style model. Our choice landed on the [Qwen family](https://arxiv.org/abs/2412.15115), which features decoder-only Transformer-based language models that use causal self-attention. We choose the Qwen2.5 0.5b variant, as it does not require that much compute to fine tune when using the [LoRA technique](https://arxiv.org/abs/2106.09685). We choose LoRA because it is computationally cheaper than full fine tuning, while still providing a significant change in model behaviour.
+For the next experiment we used a bigger, LLM style model. Our choice landed on the Qwen family (Qwen Team, 2024), which features decoder-only Transformer-based language models that use causal self-attention. We choose the Qwen2.5 0.5b variant, as it does not require that much compute to fine tune when using the LoRA technique (Hu et al., 2022). We choose LoRA because it is computationally cheaper than full fine tuning, while still providing a significant change in model behaviour.
 
 Qwen2.5 0.5b comes in two variants Base and Instruct. For context, the ​​Instruct variant is the Base variant that is post-trained to act like a chat bot and understand intent better. Our first assumption was that we should go with the Instruct variant. Obviously it trained for longer and understands intent. *It must be better for our task, right...? right?* **Well it was not.** And the truth was slightly more complicated. We evaluated three prompt combinations. Qwen-Base with a prompt tuned for completion task (completion), and the Instruct variant with both completion and chat tuned prompt (chat).
 
@@ -74,7 +74,7 @@ Qwen2.5 0.5b comes in two variants Base and Instruct. For context, the ​​Ins
 
 *Zero-shot accuracy and macro-F1 on SNLI for each Qwen model and prompt format.*
 
-As expected Qwen-Instruct performed better when the prompt was tuned for chatting, but the question remained. **Why does the model perform worse after more training than it did at an earlier checkpoint?** One explanation is that the task itself. We give the model the premise and hypothesis and [an unfinished answer](https://aclanthology.org/2024.findings-acl.441/).
+As expected Qwen-Instruct performed better when the prompt was tuned for chatting, but the question remained. **Why does the model perform worse after more training than it did at an earlier checkpoint?** One explanation is that the task itself. We give the model the premise and hypothesis and an unfinished answer, a format also used in multiple-choice evaluations (Wang et al., 2024).
 
 **Premise:** A man is playing a guitar.  
 **Hypothesis:** A person is playing an instrument.  
@@ -90,7 +90,7 @@ This pattern is closer to an autoregressive objective, than to what one might ex
 
 *Predicted class distribution on SNLI for each Qwen model and prompt format.*
 
-Depending on the prompt the class that the model favoured the most changed significantly. To us it was very interesting to see that [the prompt played such an important role](https://arxiv.org/abs/2310.11324). Even among the same model family the Instruct variant with the same prompt as the base model completely changed its favourite class. This shows just how important prompt turning is.
+Depending on the prompt the class that the model favoured the most changed significantly. To us it was very interesting to see that the prompt played such an important role, consistent with earlier findings on prompt sensitivity (Sclar et al., 2024). Even among the same model family the Instruct variant with the same prompt as the base model completely changed its favourite class. This shows just how important prompt turning is.
 
 It is possible that we got better performance with Qwen-Base because for this specific model we wrote a better prompt, completely by chance. These results pose an interesting question. **How far can we push the prompt optimization?** Could a well prompt-optimized Qwen-Base and Qwen-Instruct outperform our current best performing Qwen-Base-LoRA?
 
@@ -148,3 +148,17 @@ In the blog post we focused on the two of the model families we explored throgho
 ## AI Disclosure
 
 Throughout the course, we used AI for assistance in code writing and bug fixes. In this blog post, it is used for grammar fixes and help in the tikz plot code. The AI tools are not used for any of the intellectual contribution.
+
+## References
+
+Bowman, S. R., Angeli, G., Potts, C., & Manning, C. D. (2015). A large annotated corpus for learning natural language inference. In L. Màrquez, C. Callison-Burch, & J. Su (Eds.), *Proceedings of the 2015 Conference on Empirical Methods in Natural Language Processing* (pp. 632–642). Association for Computational Linguistics. doi:10.18653/v1/D15-1075
+
+Hu, E. J., Shen, Y., Wallis, P., Allen-Zhu, Z., Li, Y., Wang, S., Wang, L., & Chen, W. (2022). LoRA: Low-rank adaptation of large language models. In *Proceedings of the Tenth International Conference on Learning Representations*.
+
+Qwen Team. (2024). *Qwen2.5 technical report* [Preprint]. arXiv:2412.15115v1
+
+Sclar, M., Choi, Y., Tsvetkov, Y., & Suhr, A. (2024). Quantifying language models’ sensitivity to spurious features in prompt design or: How I learned to start worrying about prompt formatting. In *Proceedings of the Twelfth International Conference on Learning Representations*.
+
+Wang, X., Ma, B., Hu, C., Weber-Genzel, L., Röttger, P., Kreuter, F., Hovy, D., & Plank, B. (2024). “My answer is C”: First-token probabilities do not match text answers in instruction-tuned language models. In L.-W. Ku, A. Martins, & V. Srikumar (Eds.), *Findings of the Association for Computational Linguistics: ACL 2024* (pp. 7407–7416). Association for Computational Linguistics. doi:10.18653/v1/2024.findings-acl.441
+
+Williams, A., Nangia, N., & Bowman, S. R. (2018). A broad-coverage challenge corpus for sentence understanding through inference. In M. Walker, H. Ji, & A. Stent (Eds.), *Proceedings of the 2018 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies, Volume 1 (Long Papers)* (pp. 1112–1122). Association for Computational Linguistics. doi:10.18653/v1/N18-1101
