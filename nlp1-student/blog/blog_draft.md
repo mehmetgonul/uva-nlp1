@@ -49,7 +49,7 @@ In each fold, a random 10% of pairs had only the premise paraphrased, and anothe
 
 ### MultiNLI 
 The corpus is composed of 433,000 sentence pairs and is modeled on the SNLI dataset.
-It differs in that it covers a range of genres of spoken and written text, and supports a cross-genre generalization evaluation.
+It differs in that it covers a range of genres of spoken and written text, and supports a cross-genre generalization evaluation (Williams et al., 2018).
 
 --- 
 
